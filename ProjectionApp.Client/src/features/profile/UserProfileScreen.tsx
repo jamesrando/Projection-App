@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CurrencyField } from '@/shared/ui/CurrencyField'
 import { InvestmentsSavingsSplit } from '@/shared/ui/InvestmentsSavingsSplit'
@@ -10,29 +10,12 @@ import { formatPercent } from '@/shared/lib/format/percent'
 import { sharePercentOfTotal } from '@/shared/lib/format/share'
 import { InvestmentBreakdownDisclosure } from './components/InvestmentBreakdownDisclosure'
 import { InvestmentBreakdownEditor } from './components/InvestmentBreakdownEditor'
+import { ProfileFinanceTabs, type ProfileFinanceTab } from './components/ProfileFinanceTabs'
 import { shouldShowInvestmentBreakdown } from './investmentHoldings'
 import { useProfile } from './useProfile'
 import { hasMinimumFinancesInputs, totalPosition, type ProfileFormState } from './model'
 
 type ProfileField = keyof ProfileFormState
-
-interface ProfileSectionProps {
-  title: string
-  description: string
-  children: ReactNode
-}
-
-function ProfileSection({ title, description, children }: ProfileSectionProps) {
-  return (
-    <section className="profile-section">
-      <header className="profile-section__header">
-        <h2 className="profile-section__title">{title}</h2>
-        <p className="profile-section__description">{description}</p>
-      </header>
-      <div className="profile-section__fields">{children}</div>
-    </section>
-  )
-}
 
 export function UserProfileScreen() {
   const navigate = useNavigate()
@@ -79,6 +62,7 @@ export function UserProfileScreen() {
   const profileSynced = savedToServer && !saving && !savePending
   const canContinue = profileSynced && meetsMinimum
   const [showSavedConfirmation, setShowSavedConfirmation] = useState(false)
+  const [activeFinanceTab, setActiveFinanceTab] = useState<ProfileFinanceTab>('investments')
   const wasSavingRef = useRef(false)
 
   useEffect(() => {
@@ -113,6 +97,18 @@ export function UserProfileScreen() {
     investmentsEntryMode,
     investmentHoldings,
   )
+
+  useEffect(() => {
+    if (hasHoldingFieldErrors) {
+      setActiveFinanceTab('investments')
+    }
+  }, [hasHoldingFieldErrors])
+
+  useEffect(() => {
+    if (fieldErrors.currentCashSavings || fieldErrors.savingsInterestRate) {
+      setActiveFinanceTab('savings')
+    }
+  }, [fieldErrors.currentCashSavings, fieldErrors.savingsInterestRate])
 
   function setHoldingFieldError(
     rowId: string,
@@ -153,14 +149,9 @@ export function UserProfileScreen() {
             <Skeleton className="skeleton--title" />
             <Skeleton lines={4} />
           </aside>
-          <div className="profile-form-stack">
-            <section className="profile-section">
-              <Skeleton lines={4} />
-            </section>
-            <section className="profile-section">
-              <Skeleton lines={3} />
-            </section>
-          </div>
+          <section className="profile-finance-card">
+            <Skeleton lines={6} />
+          </section>
         </div>
       )}
 
@@ -176,15 +167,18 @@ export function UserProfileScreen() {
       )}
 
       {!loading && (
-        <>
+        <div className="profile__workspace">
           <div className="profile__layout">
-            <aside className="profile-summary profile-summary--sticky" aria-label="Current position summary">
+            <aside
+              className="profile-summary"
+              aria-label="Current position summary"
+            >
               <div className="profile-summary__hero">
                 <p className="profile-summary__eyebrow">Total position</p>
                 <p className="profile-summary__total-value">{formatCurrency(position || null)}</p>
                 <p className="profile-summary__hero-hint">
                   {position > 0
-                    ? 'Live summary as you update your balances below.'
+                    ? 'Live summary as you update balances on the right.'
                     : 'Add at least one balance to continue.'}
                 </p>
               </div>
@@ -199,7 +193,7 @@ export function UserProfileScreen() {
                 />
               )}
 
-              {showInvestmentBreakdown && (
+              {showInvestmentBreakdown && !usingBreakdown && (
                 <InvestmentBreakdownDisclosure
                   className="profile-summary__breakdown"
                   holdings={investmentHoldings}
@@ -222,110 +216,123 @@ export function UserProfileScreen() {
               </dl>
             </aside>
 
-            <div className="profile-form-stack">
-              <ProfileSection
-                title="Investments"
-                description="Long-term accounts such as ISAs, pensions, and brokerage holdings."
-              >
-                <div className="profile-section__mode-toggle">
-                  {usingBreakdown ? (
-                    <button
-                      type="button"
-                      className="profile-section__mode-link"
-                      disabled={saving}
-                      onClick={() => setInvestmentsEntryMode('simple')}
-                    >
-                      Use single total instead
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="profile-section__mode-link"
-                      disabled={saving}
-                      onClick={() => setInvestmentsEntryMode('breakdown')}
-                    >
-                      Break down by account or type
-                    </button>
-                  )}
-                </div>
+            <ProfileFinanceTabs
+              activeTab={activeFinanceTab}
+              onTabChange={setActiveFinanceTab}
+              investmentsPanel={
+                <>
+                  <p className="profile-finance-panel__description">
+                    Long-term accounts such as ISAs, pensions, and brokerage holdings.
+                  </p>
+                  <div className="profile-finance-panel__fields">
+                    <div className="profile-section__mode-toggle">
+                      {usingBreakdown ? (
+                        <button
+                          type="button"
+                          className="profile-section__mode-link"
+                          disabled={saving}
+                          onClick={() => setInvestmentsEntryMode('simple')}
+                        >
+                          Use single total instead
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="profile-section__mode-link"
+                          disabled={saving}
+                          onClick={() => setInvestmentsEntryMode('breakdown')}
+                        >
+                          Break down by account or type
+                        </button>
+                      )}
+                    </div>
 
-                {usingBreakdown ? (
-                  <InvestmentBreakdownEditor
-                    holdings={investmentHoldings}
-                    disabled={saving}
-                    rowErrors={holdingFieldErrors}
-                    onChange={updateInvestmentHoldings}
-                    onRowFieldError={setHoldingFieldError}
-                  />
-                ) : (
-                  <>
-                    <CurrencyField
-                      id="currentInvestments"
-                      label="Current balance"
-                      hint="Total balance across investment accounts."
-                      value={profile.currentInvestments}
-                      disabled={saving}
-                      error={fieldErrors.currentInvestments}
-                      onChange={(value) => updateField('currentInvestments', value)}
-                      onError={(message) => setFieldError('currentInvestments', message)}
-                    />
+                    {usingBreakdown ? (
+                      <InvestmentBreakdownEditor
+                        holdings={investmentHoldings}
+                        disabled={saving}
+                        rowErrors={holdingFieldErrors}
+                        onChange={updateInvestmentHoldings}
+                        onRowFieldError={setHoldingFieldError}
+                      />
+                    ) : (
+                      <>
+                        <CurrencyField
+                          id="currentInvestments"
+                          label="Current balance"
+                          hint="Total balance across investment accounts."
+                          value={profile.currentInvestments}
+                          disabled={saving}
+                          error={fieldErrors.currentInvestments}
+                          onChange={(value) => updateField('currentInvestments', value)}
+                          onError={(message) => setFieldError('currentInvestments', message)}
+                        />
 
+                        <div className="profile-section__row">
+                          <PercentField
+                            id="investmentInterestRate"
+                            label="Annual interest rate"
+                            hint="Compounded monthly. Enter 0 to 100."
+                            value={profile.investmentInterestRate}
+                            disabled={saving}
+                            error={fieldErrors.investmentInterestRate}
+                            onChange={(value) => updateField('investmentInterestRate', value)}
+                            onError={(message) => setFieldError('investmentInterestRate', message)}
+                          />
+
+                          <CurrencyField
+                            id="monthlyInvestmentContributions"
+                            label="Monthly contributions"
+                            hint="Optional. Added to investments each month."
+                            value={profile.monthlyInvestmentContributions}
+                            disabled={saving}
+                            error={fieldErrors.monthlyInvestmentContributions}
+                            onChange={(value) =>
+                              updateField('monthlyInvestmentContributions', value)
+                            }
+                            onError={(message) =>
+                              setFieldError('monthlyInvestmentContributions', message)
+                            }
+                          />
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </>
+              }
+              savingsPanel={
+                <>
+                  <p className="profile-finance-panel__description">
+                    Accessible cash in checking, savings, and similar accounts.
+                  </p>
+                  <div className="profile-finance-panel__fields">
                     <div className="profile-section__row">
+                      <CurrencyField
+                        id="currentCashSavings"
+                        label="Current balance"
+                        hint="Cash in checking, savings, and similar accounts."
+                        value={profile.currentCashSavings}
+                        disabled={saving}
+                        error={fieldErrors.currentCashSavings}
+                        onChange={(value) => updateField('currentCashSavings', value)}
+                        onError={(message) => setFieldError('currentCashSavings', message)}
+                      />
+
                       <PercentField
-                        id="investmentInterestRate"
+                        id="savingsInterestRate"
                         label="Annual interest rate"
                         hint="Compounded monthly. Enter 0 to 100."
-                        value={profile.investmentInterestRate}
+                        value={profile.savingsInterestRate}
                         disabled={saving}
-                        error={fieldErrors.investmentInterestRate}
-                        onChange={(value) => updateField('investmentInterestRate', value)}
-                        onError={(message) => setFieldError('investmentInterestRate', message)}
-                      />
-
-                      <CurrencyField
-                        id="monthlyInvestmentContributions"
-                        label="Monthly contributions"
-                        hint="Optional. Added to investments each month."
-                        value={profile.monthlyInvestmentContributions}
-                        disabled={saving}
-                        error={fieldErrors.monthlyInvestmentContributions}
-                        onChange={(value) => updateField('monthlyInvestmentContributions', value)}
-                        onError={(message) =>
-                          setFieldError('monthlyInvestmentContributions', message)
-                        }
+                        error={fieldErrors.savingsInterestRate}
+                        onChange={(value) => updateField('savingsInterestRate', value)}
+                        onError={(message) => setFieldError('savingsInterestRate', message)}
                       />
                     </div>
-                  </>
-                )}
-              </ProfileSection>
-
-              <ProfileSection
-                title="Cash savings"
-                description="Accessible cash in checking, savings, and similar accounts."
-              >
-                <CurrencyField
-                  id="currentCashSavings"
-                  label="Current balance"
-                  hint="Cash in checking, savings, and similar accounts."
-                  value={profile.currentCashSavings}
-                  disabled={saving}
-                  error={fieldErrors.currentCashSavings}
-                  onChange={(value) => updateField('currentCashSavings', value)}
-                  onError={(message) => setFieldError('currentCashSavings', message)}
-                />
-
-                <PercentField
-                  id="savingsInterestRate"
-                  label="Annual interest rate"
-                  hint="Compounded monthly. Enter 0 to 100."
-                  value={profile.savingsInterestRate}
-                  disabled={saving}
-                  error={fieldErrors.savingsInterestRate}
-                  onChange={(value) => updateField('savingsInterestRate', value)}
-                  onError={(message) => setFieldError('savingsInterestRate', message)}
-                />
-              </ProfileSection>
-            </div>
+                  </div>
+                </>
+              }
+            />
           </div>
 
           <footer className="profile__footer">
@@ -359,7 +366,7 @@ export function UserProfileScreen() {
               </button>
             </div>
           </footer>
-        </>
+        </div>
       )}
     </div>
   )

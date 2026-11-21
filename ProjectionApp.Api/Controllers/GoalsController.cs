@@ -6,14 +6,14 @@ namespace ProjectionApp.Api.Controllers;
 
 [ApiController]
 [Route("api/goals")]
-public sealed class GoalsController(IGoalService goalService) : ControllerBase
+public class GoalsController(IGoalService goalService) : ControllerBase
 {
     [HttpPost("analyze")]
-    public Task<ActionResult> AnalyzeSavingsGoal(
-        [FromBody] AnalyzeSavingsGoalRequest? request,
-        CancellationToken cancellationToken) =>
-        goalService.AnalyzeSavingsGoalAsync(
+    public Task<ActionResult> AnalyzeSavingsGoal([FromBody] AnalyzeSavingsGoalRequest? request, CancellationToken ct)
+    {
+        return goalService.AnalyzeSavingsGoalAsync(
             request?.TargetAmount,
             request?.Overrides,
-            cancellationToken).ToActionResult();
+            ct).ToActionResult();
+    }
 }
