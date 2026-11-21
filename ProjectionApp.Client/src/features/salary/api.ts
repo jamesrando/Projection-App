@@ -1,20 +1,24 @@
+import type { PayFrequency, PensionArrangement, StudentLoanPlan } from '@/features/salary/payeTypes'
 import { apiFetch, parseApiError } from '@/shared/api/client'
 import type { TakeHomeResult } from './types'
 
 export interface CalculateTakeHomeRequest {
   annualGrossSalary?: number
+  taxCode?: string
+  payFrequency?: PayFrequency
+  pensionContributionPercent?: number
+  pensionArrangement?: PensionArrangement
+  studentLoanPlan?: StudentLoanPlan
+  hasPostgraduateLoan?: boolean
 }
 
 export async function calculateTakeHome(
-  annualGrossSalary?: number,
+  request: CalculateTakeHomeRequest,
 ): Promise<TakeHomeResult> {
-  const body: CalculateTakeHomeRequest | undefined =
-    annualGrossSalary !== undefined ? { annualGrossSalary } : undefined
-
   const response = await apiFetch('/api/salary/take-home', {
     method: 'POST',
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(request),
   })
 
   if (!response.ok) {

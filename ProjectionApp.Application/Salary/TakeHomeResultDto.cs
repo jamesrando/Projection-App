@@ -1,3 +1,5 @@
+using ProjectionApp.Domain.Finance;
+
 namespace ProjectionApp.Application.Salary;
 
 public sealed record TakeHomeResultDto(
@@ -6,4 +8,9 @@ public sealed record TakeHomeResultDto(
     decimal NetAnnual,
     decimal NetMonthly,
     BudgetSplitDto BudgetSplit,
-    string TaxYear);
+    string TaxYear,
+    string TaxCodeUsed,
+    PayFrequency PayFrequency,
+    PensionArrangement PensionArrangementUsed,
+    StudentLoanPlan StudentLoanPlanUsed,
+    bool HasPostgraduateLoan);

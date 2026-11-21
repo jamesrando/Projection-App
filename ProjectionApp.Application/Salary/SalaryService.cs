@@ -1,8 +1,8 @@
 using FluentResults;
 using ProjectionApp.Application.Common;
 using ProjectionApp.Application.Profiles;
+using ProjectionApp.Domain.Entities;
 using ProjectionApp.Domain.Finance;
-
 namespace ProjectionApp.Application.Salary;
 
 public sealed class SalaryService(IUserProfileRepository repository) : ISalaryService
@@ -11,50 +11,82 @@ public sealed class SalaryService(IUserProfileRepository repository) : ISalarySe
         CalculateTakeHomeRequest? request = null,
         CancellationToken cancellationToken = default)
     {
-        var salaryResult = await ResolveAnnualGrossSalaryAsync(request?.AnnualGrossSalary, cancellationToken);
-        if (salaryResult.IsFailed)
+        var profile = await repository.GetAsync(cancellationToken);
+        var inputResult = ResolveTakeHomeInput(request, profile);
+        if (inputResult.IsFailed)
         {
-            return Result.Fail<TakeHomeResultDto>(salaryResult.Errors);
+            return Result.Fail<TakeHomeResultDto>(inputResult.Errors);
         }
 
-        var annualGrossSalary = salaryResult.Value;
-        if (annualGrossSalary <= 0m)
+        var input = inputResult.Value;
+        if (input.AnnualGrossSalary <= 0m)
         {
             return Result.Fail<TakeHomeResultDto>(
                 new ValidationError("Annual gross salary must be greater than zero."));
         }
 
-        var taxBreakdown = UkTaxCalculator.Calculate(annualGrossSalary);
-        var netAnnual = annualGrossSalary - taxBreakdown.TotalDeductionsAnnual;
-        var netMonthly = Math.Round(netAnnual / 12m, 2, MidpointRounding.AwayFromZero);
-        var budgetSplit = BudgetSplitter.Split(netAnnual);
+        if (!TaxCodeParser.TryParse(input.TaxCode, out _, out var taxCodeError))
+        {
+            return Result.Fail<TakeHomeResultDto>(new ValidationError(taxCodeError ?? "Invalid tax code."));
+        }
+
+        if (input.PensionContributionPercent is < 0 or > 100)
+        {
+            return Result.Fail<TakeHomeResultDto>(
+                new ValidationError("Pension contribution percent must be between 0 and 100."));
+        }
+
+        var breakdown = TakeHomeCalculator.Calculate(input);
+        var budgetSplit = BudgetSplitter.Split(breakdown.NetAnnual);
 
         return Result.Ok(new TakeHomeResultDto(
-            AnnualGrossSalary: annualGrossSalary,
-            TaxBreakdown: taxBreakdown.ToDto(),
-            NetAnnual: netAnnual,
-            NetMonthly: netMonthly,
+            AnnualGrossSalary: breakdown.AnnualGrossSalary,
+            TaxBreakdown: breakdown.ToDto(),
+            NetAnnual: breakdown.NetAnnual,
+            NetMonthly: breakdown.NetMonthly,
             BudgetSplit: budgetSplit.ToDto(),
-            TaxYear: UkTaxCalculator.TaxYear));
+            TaxYear: TakeHomeTax.TaxYear,
+            TaxCodeUsed: breakdown.TaxCodeUsed,
+            PayFrequency: breakdown.PayFrequency,
+            PensionArrangementUsed: input.PensionContributionPercent > 0m
+                ? input.PensionArrangement
+                : PensionArrangement.SalarySacrifice,
+            StudentLoanPlanUsed: input.StudentLoanPlan,
+            HasPostgraduateLoan: input.HasPostgraduateLoan));
     }
 
-    private async Task<Result<decimal>> ResolveAnnualGrossSalaryAsync(
-        decimal? requestSalary,
-        CancellationToken cancellationToken)
+    private static Result<TakeHomeInput> ResolveTakeHomeInput(
+        CalculateTakeHomeRequest? request,
+        UserProfile? profile)
     {
-        if (requestSalary.HasValue)
+        decimal? salary = request?.AnnualGrossSalary is decimal requestSalary
+            ? requestSalary
+            : profile?.AnnualSalary;
+
+        if (salary is not decimal resolvedSalary)
         {
-            return Result.Ok(requestSalary.Value);
+            return Result.Fail<TakeHomeInput>(
+                new ValidationError(
+                    "Annual gross salary is required. Enter a salary or save one in your profile."));
         }
 
-        var profile = await repository.GetAsync(cancellationToken);
-        if (profile?.AnnualSalary is decimal profileSalary && profileSalary > 0m)
-        {
-            return Result.Ok(profileSalary);
-        }
+        var taxCode = string.IsNullOrWhiteSpace(request?.TaxCode)
+            ? TaxCodeParser.DefaultTaxCode
+            : request.TaxCode.Trim();
+        var payFrequency = request?.PayFrequency ?? PayFrequency.Monthly;
+        var pensionPercent = request?.PensionContributionPercent ?? 0m;
+        var pensionArrangement = request?.PensionArrangement ?? PensionArrangement.SalarySacrifice;
+        var studentLoanPlan = request?.StudentLoanPlan ?? StudentLoanPlan.None;
+        var hasPostgrad = request?.HasPostgraduateLoan ?? false;
 
-        return Result.Fail<decimal>(
-            new ValidationError(
-                "Annual gross salary is required. Enter a salary or save one in your profile."));
+        return Result.Ok(new TakeHomeInput(
+            AnnualGrossSalary: resolvedSalary,
+            TaxCode: taxCode,
+            PayFrequency: payFrequency,
+            PensionContributionPercent: pensionPercent,
+            PensionArrangement: pensionArrangement,
+            StudentLoanPlan: studentLoanPlan,
+            HasPostgraduateLoan: hasPostgrad));
     }
+
 }

@@ -17,8 +17,8 @@ public class SalaryServiceTests
         var result = outcome.Value;
 
         Assert.Equal(50_000m, result.AnnualGrossSalary);
-        Assert.Equal(39_519.60m, result.NetAnnual);
-        Assert.Equal("2025/26", result.TaxYear);
+        Assert.Equal(39_520.12m, result.NetAnnual);
+        Assert.Equal("2026/27", result.TaxYear);
     }
 
     [Fact]
@@ -32,7 +32,7 @@ public class SalaryServiceTests
         var result = outcome.Value;
 
         Assert.Equal(50_000m, result.AnnualGrossSalary);
-        Assert.Equal(39_519.60m, result.NetAnnual);
+        Assert.Equal(39_520.12m, result.NetAnnual);
     }
 
     [Fact]
@@ -45,9 +45,9 @@ public class SalaryServiceTests
         Assert.True(outcome.IsSuccess);
         var result = outcome.Value;
 
-        Assert.Equal(19_759.80m, result.BudgetSplit.Needs.Annual);
-        Assert.Equal(11_855.88m, result.BudgetSplit.Wants.Annual);
-        Assert.Equal(7_903.92m, result.BudgetSplit.Savings.Annual);
+        Assert.Equal(19_760.06m, result.BudgetSplit.Needs.Annual);
+        Assert.Equal(11_856.04m, result.BudgetSplit.Wants.Annual);
+        Assert.Equal(7_904.02m, result.BudgetSplit.Savings.Annual);
     }
 
     [Fact]

@@ -4,14 +4,18 @@ namespace ProjectionApp.Application.Salary;
 
 internal static class SalaryDtoMapping
 {
-    public static TaxBreakdownDto ToDto(this TaxBreakdown breakdown) =>
+    public static TaxBreakdownDto ToDto(this TakeHomeBreakdown breakdown) =>
         new(
             breakdown.IncomeTaxAnnual,
             breakdown.NationalInsuranceAnnual,
+            breakdown.StudentLoanAnnual,
+            breakdown.PensionEmployeeAnnual,
             breakdown.TotalDeductionsAnnual,
             breakdown.IncomeTaxMonthly,
             breakdown.NationalInsuranceMonthly,
-            breakdown.TotalDeductionsMonthly);
+            breakdown.StudentLoanMonthly,
+            breakdown.PensionEmployeeMonthly,
+            TakeHomeTax.RoundPence(breakdown.TotalDeductionsAnnual / 12m));
 
     public static BudgetSplitDto ToDto(this BudgetSplit split) =>
         new(

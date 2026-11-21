@@ -1,30 +1,28 @@
 import { useMutation } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useProfile } from '@/features/profile/useProfile'
-import { currencySymbol } from '@/shared/lib/format/currency'
-import { CurrencyField } from '@/shared/ui/CurrencyField'
+import { formatCurrency } from '@/shared/lib/format/currency'
 import { PageHeader } from '@/shared/ui/PageHeader'
 import { calculateTakeHome } from './api'
+import { buildTakeHomeRequest } from './buildTakeHomeRequest'
+import { PayDetailsFields } from './components/PayDetailsFields'
 import { TakeHomeResults } from './components/TakeHomeResults'
+import { useTakeHomeForm } from './useTakeHomeForm'
 
 export function TakeHomeScreen() {
   const { profile, loading: profileLoading } = useProfile()
-  const [draftSalary, setDraftSalary] = useState<number | null>(null)
+  const { form, updateNumber, updateText, updateEnum, updateBoolean } = useTakeHomeForm(
+    profile.annualSalary,
+  )
   const [salaryError, setSalaryError] = useState<string | null>(null)
-  const [prefilledFromProfile, setPrefilledFromProfile] = useState(false)
+  const [pensionError, setPensionError] = useState<string | null>(null)
   const calculate = useMutation({
     mutationFn: calculateTakeHome,
   })
 
-  useEffect(() => {
-    if (draftSalary === null && profile.annualSalary !== null && profile.annualSalary > 0) {
-      setDraftSalary(profile.annualSalary)
-      setPrefilledFromProfile(true)
-    }
-  }, [draftSalary, profile.annualSalary])
-
-  const canCalculate = draftSalary !== null && draftSalary > 0 && !salaryError
+  const canCalculate =
+    form.annualSalary !== null && form.annualSalary > 0 && !salaryError && !pensionError
   const loading = calculate.isPending
   const result = calculate.isError ? null : calculate.data ?? null
   const error =
@@ -33,117 +31,124 @@ export function TakeHomeScreen() {
       : calculate.error
         ? 'Something went wrong'
         : null
+  const fieldsDisabled = loading || profileLoading
 
   function handleCalculate() {
     if (!canCalculate) {
       return
     }
 
-    calculate.mutate(draftSalary)
-  }
+    const request = buildTakeHomeRequest(form)
+    if (!request) {
+      return
+    }
 
-  function handleSalaryChange(value: number | null) {
-    setDraftSalary(value)
-    setPrefilledFromProfile(
-      value !== null && profile.annualSalary !== null && value === profile.annualSalary,
-    )
+    calculate.mutate(request)
   }
-
-  const salaryHint =
-    prefilledFromProfile && profile.annualSalary !== null
-      ? 'Pre-filled from your profile. You can override it here.'
-      : 'Your gross annual salary before tax and deductions.'
 
   return (
-    <div className="goal">
+    <div className="take-home">
       <PageHeader
         phase="Other tools"
         title="Take-home pay"
-        subtitle="Enter your gross annual salary to estimate net income after UK tax and National Insurance, plus a recommended 50/30/20 budget split."
-        actions={
-          <button
-            type="button"
-            className={`goal-card__action goal__analyze${loading ? ' goal-card__action--loading' : ''}`}
-            disabled={loading || !canCalculate || profileLoading}
-            onClick={() => void handleCalculate()}
-          >
-            {loading ? (
-              <>
-                <span className="spinner" aria-hidden="true" />
-                Calculating…
-              </>
-            ) : result ? (
-              'Recalculate'
-            ) : (
-              'Calculate'
-            )}
-          </button>
-        }
+        subtitle="UK net pay after tax, NI, pension, and student loans — plus a simple 50/30/20 budget."
       />
 
-      <section className="goal-target-form" aria-label="Salary input">
-        <CurrencyField
-          id="annualGrossSalary"
-          label="Annual gross salary"
-          hint={salaryHint}
-          value={draftSalary}
-          disabled={loading}
-          error={salaryError}
-          onChange={handleSalaryChange}
-          onError={setSalaryError}
-        />
-        {!profileLoading && profile.annualSalary === null && (
-          <p className="app__hint salary-profile-hint">
-            No salary saved in your profile yet.{' '}
-            <Link to="/finances" className="app__banner-link">
-              Add it on the finances page
-            </Link>{' '}
-            to pre-fill next time.
-          </p>
-        )}
-      </section>
+      <div className="take-home__layout">
+        <div className="take-home__panel take-home__panel--form">
+          <PayDetailsFields
+            values={form}
+            disabled={fieldsDisabled}
+            salaryError={salaryError}
+            pensionError={pensionError}
+            onSalaryChange={(value) => updateNumber('annualSalary', value)}
+            onSalaryError={setSalaryError}
+            onTaxCodeChange={(value) => updateText('taxCode', value)}
+            onPayFrequencyChange={(value) => updateEnum('payFrequency', value)}
+            onPensionPercentChange={(value) => updateNumber('pensionContributionPercent', value)}
+            onPensionPercentError={setPensionError}
+            onPensionArrangementChange={(value) => updateEnum('pensionArrangement', value)}
+            onStudentLoanPlanChange={(value) => updateEnum('studentLoanPlan', value)}
+            onHasPostgraduateLoanChange={updateBoolean}
+          />
 
-      {error && (
-        <div className="app__error goal__error" role="alert">
-          <strong>Unable to calculate take-home pay</strong>
-          <p>{error}</p>
-          <button type="button" className="app__retry" onClick={() => void handleCalculate()}>
-            Try again
-          </button>
-        </div>
-      )}
-
-      {!error && !result && !loading && (
-        <section className="goal-empty" aria-label="Calculator prompt">
-          <div className="goal-empty__icon" aria-hidden="true">
-            {currencySymbol}
-          </div>
-          <h2 className="goal-empty__title">Ready to calculate</h2>
-          <p className="goal-empty__text">
-            Enter your gross salary and hit calculate to see your estimated take-home pay and a
-            recommended monthly budget split.
-          </p>
-        </section>
-      )}
-
-      {loading && !result && (
-        <p className="app__status goal__loading" aria-live="polite">
-          Calculating your take-home pay…
-        </p>
-      )}
-
-      {result && (
-        <div className={loading ? 'goal-results-stack goal-results-stack--loading' : 'goal-results-stack'}>
-          {loading && (
-            <p className="app__status goal__loading" aria-live="polite">
-              Recalculating…
+          <div className="take-home__actions">
+            <button
+              type="button"
+              className={`take-home__submit${loading ? ' take-home__submit--loading' : ''}`}
+              disabled={fieldsDisabled || !canCalculate}
+              onClick={() => void handleCalculate()}
+            >
+              {loading ? (
+                <>
+                  <span className="spinner" aria-hidden="true" />
+                  Calculating…
+                </>
+              ) : result ? (
+                'Recalculate'
+              ) : (
+                'Calculate take-home'
+              )}
+            </button>
+            <p className="take-home__privacy">
+              Saved in this tab only — not linked to Your finances.
             </p>
-          )}
-          <TakeHomeResults result={result} />
+          </div>
         </div>
-      )}
 
-      <footer className="flow-footer">
+        <section
+          className="take-home__panel take-home__panel--results"
+          aria-label="Results"
+          aria-live="polite"
+        >
+          {error && (
+            <div className="take-home__error app__error" role="alert">
+              <strong>Unable to calculate</strong>
+              <p>{error}</p>
+              <button type="button" className="app__retry" onClick={() => void handleCalculate()}>
+                Try again
+              </button>
+            </div>
+          )}
+
+          {!error && !result && !loading && (
+            <div className="take-home-placeholder">
+              <p className="take-home-placeholder__eyebrow">Output</p>
+              <h2 className="take-home-placeholder__title">Your estimate</h2>
+              <p className="take-home-placeholder__text">
+                Enter your gross salary and run the calculator. You will see monthly net pay,
+                deductions, and a 50/30/20 budget split.
+              </p>
+            </div>
+          )}
+
+          {loading && !result && (
+            <p className="take-home__status app__status">Calculating…</p>
+          )}
+
+          {result && (
+            <div
+              className={
+                loading ? 'take-home-results take-home-results--loading' : 'take-home-results'
+              }
+            >
+              <div className="take-home-results__hero" aria-hidden={loading}>
+                <p className="take-home-results__hero-label">Estimated monthly net</p>
+                <p className="take-home-results__hero-value">
+                  {formatCurrency(result.netMonthly, true)}
+                </p>
+                <p className="take-home-results__hero-meta">
+                  {formatCurrency(result.netAnnual)} per year · tax year {result.taxYear}
+                </p>
+              </div>
+              {loading && <p className="take-home__status app__status">Recalculating…</p>}
+              <TakeHomeResults result={result} />
+            </div>
+          )}
+        </section>
+      </div>
+
+      <footer className="flow-footer take-home__footer">
         <Link to="/tools" className="flow-footer__back">
           ← Back to other tools
         </Link>

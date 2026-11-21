@@ -11,6 +11,6 @@ export const OTHER_TOOLS: OtherTool[] = [
     path: '/tools/take-home',
     title: 'Take-home pay',
     description:
-      'Estimate UK net income after tax and National Insurance, plus a recommended 50/30/20 budget split.',
+      'Estimate UK net income after tax, NI, pension, and student loans, plus a 50/30/20 budget split.',
   },
 ]

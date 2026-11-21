@@ -1,10 +1,16 @@
+import { PAY_FREQUENCY_OPTIONS } from '@/features/salary/payeTypes'
 import { formatCurrency } from '@/shared/lib/format/currency'
 import { StatCard } from '@/shared/ui/StatCard'
 import type { TakeHomeResult } from '../types'
 import { BudgetSplitBar } from './BudgetSplitBar'
 
+function formatPayFrequency(value: TakeHomeResult['payFrequency']): string {
+  return PAY_FREQUENCY_OPTIONS.find((option) => option.value === value)?.label ?? value
+}
+
 export function TakeHomeResults({ result }: { result: TakeHomeResult }) {
   const { taxBreakdown, budgetSplit } = result
+  const payFrequencyLabel = formatPayFrequency(result.payFrequency)
 
   return (
     <div className="goal-results-stack">
@@ -12,7 +18,9 @@ export function TakeHomeResults({ result }: { result: TakeHomeResult }) {
         <header className="goal-panel__header">
           <h3 className="goal-panel__title">Take-home summary</h3>
           <p className="goal-panel__description">
-            Estimated net income after UK income tax and National Insurance ({result.taxYear}).
+            Estimated net income for {result.taxYear} (England, Wales, and Northern Ireland). Tax
+            code {result.taxCodeUsed}; pay frequency {payFrequencyLabel.toLowerCase()} for NI and
+            student loan.
           </p>
         </header>
         <div className="goal-panel__body">
@@ -24,16 +32,17 @@ export function TakeHomeResults({ result }: { result: TakeHomeResult }) {
               value={formatCurrency(taxBreakdown.nationalInsuranceAnnual)}
             />
             <StatCard
+              label="Student loan"
+              value={formatCurrency(taxBreakdown.studentLoanAnnual)}
+            />
+            <StatCard
+              label="Pension (employee)"
+              value={formatCurrency(taxBreakdown.pensionEmployeeAnnual)}
+            />
+            <StatCard
               label="Net take-home (annual)"
               value={formatCurrency(result.netAnnual)}
               tone="money"
-            />
-          </div>
-          <div className="salary-hero-stat">
-            <StatCard
-              label="Net take-home (monthly)"
-              value={formatCurrency(result.netMonthly, true)}
-              tone="accent"
             />
           </div>
         </div>
@@ -43,8 +52,8 @@ export function TakeHomeResults({ result }: { result: TakeHomeResult }) {
         <header className="goal-panel__header">
           <h3 className="goal-panel__title">Recommended 50/30/20 budget</h3>
           <p className="goal-panel__description">
-            A simple split of your monthly net income across essentials, discretionary spending,
-            and savings.
+            A simple split of your monthly net income across essentials, discretionary spending, and
+            savings.
           </p>
         </header>
         <div className="goal-panel__body">
@@ -69,8 +78,8 @@ export function TakeHomeResults({ result }: { result: TakeHomeResult }) {
 
       <p className="salary-disclaimer">
         Estimate only. Based on {result.taxYear} UK tax rates for England, Wales, and Northern
-        Ireland. Does not include pension contributions, student loan repayments, or benefits in
-        kind.
+        Ireland. Excludes Scotland, K-codes, emergency tax markers, benefits in kind, and multiple
+        employments. Higher-rate pension relief may already be reflected in your tax code.
       </p>
     </div>
   )
