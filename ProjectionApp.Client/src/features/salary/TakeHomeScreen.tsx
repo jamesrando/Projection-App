@@ -57,7 +57,7 @@ export function TakeHomeScreen() {
   return (
     <div className="goal">
       <PageHeader
-        phase="Tool"
+        phase="Other tools"
         title="Take-home pay"
         subtitle="Enter your gross annual salary to estimate net income after UK tax and National Insurance, plus a recommended 50/30/20 budget split."
         actions={
@@ -144,8 +144,8 @@ export function TakeHomeScreen() {
       )}
 
       <footer className="flow-footer">
-        <Link to="/finances" className="flow-footer__back">
-          ← Back to your finances
+        <Link to="/tools" className="flow-footer__back">
+          ← Back to other tools
         </Link>
       </footer>
     </div>

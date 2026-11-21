@@ -1,4 +1,4 @@
-export type FlowStepId = 'home' | 'finances' | 'calculator' | 'results' | 'salary'
+export type FlowStepId = 'home' | 'finances' | 'calculator' | 'results' | 'tools'
 
 export interface FlowStep {
   id: FlowStepId
@@ -13,8 +13,8 @@ export const MAIN_FLOW_STEPS: FlowStep[] = [
   { id: 'results', path: '/results', label: 'Your results', stepNumber: 3 },
 ]
 
-export const OPTIONAL_FLOW_STEPS: FlowStep[] = [
-  { id: 'salary', path: '/salary', label: 'Take-home pay', stepNumber: null },
+export const TOOLS_NAV_STEPS: FlowStep[] = [
+  { id: 'tools', path: '/tools', label: 'Other tools', stepNumber: null },
 ]
 
 export function pathToStepId(pathname: string): FlowStepId {
@@ -34,8 +34,8 @@ export function pathToStepId(pathname: string): FlowStepId {
     return 'results'
   }
 
-  if (pathname.startsWith('/salary')) {
-    return 'salary'
+  if (pathname.startsWith('/tools') || pathname.startsWith('/salary')) {
+    return 'tools'
   }
 
   return 'home'
@@ -44,14 +44,13 @@ export function pathToStepId(pathname: string): FlowStepId {
 export function flowUnlocks(input: {
   financesComplete: boolean
   hasResults: boolean
-  canAccessSalary: boolean
 }): Record<FlowStepId, boolean> {
   return {
     home: true,
     finances: true,
     calculator: input.financesComplete,
     results: input.financesComplete && input.hasResults,
-    salary: input.canAccessSalary,
+    tools: true,
   }
 }
 
@@ -61,8 +60,6 @@ export function redirectPathForStep(step: FlowStepId, financesComplete: boolean)
       return financesComplete ? '/calculator' : '/finances'
     case 'results':
       return financesComplete ? '/calculator' : '/finances'
-    case 'salary':
-      return '/finances'
     default:
       return '/'
   }

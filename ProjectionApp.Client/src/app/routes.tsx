@@ -5,6 +5,7 @@ import { GoalScreen } from '@/features/goals/GoalScreen'
 import { ResultsScreen } from '@/features/goals/ResultsScreen'
 import { UserProfileScreen } from '@/features/profile/UserProfileScreen'
 import { TakeHomeScreen } from '@/features/salary/TakeHomeScreen'
+import { ToolsScreen } from '@/features/tools/ToolsScreen'
 import { AppShell } from './AppShell'
 
 export function AppRoutes() {
@@ -30,14 +31,9 @@ export function AppRoutes() {
           }
         />
         <Route path="projections" element={<Navigate to="/results" replace />} />
-        <Route
-          path="salary"
-          element={
-            <FlowGuard step="salary">
-              <TakeHomeScreen />
-            </FlowGuard>
-          }
-        />
+        <Route path="tools" element={<ToolsScreen />} />
+        <Route path="tools/take-home" element={<TakeHomeScreen />} />
+        <Route path="salary" element={<Navigate to="/tools/take-home" replace />} />
         <Route path="profile" element={<Navigate to="/finances" replace />} />
         <Route path="goals" element={<Navigate to="/calculator" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -4,11 +4,11 @@ import { useFlowProgress } from './useFlowProgress'
 
 export function FlowStepper() {
   const location = useLocation()
-  const { unlocked, isStepComplete, mainSteps, optionalSteps } = useFlowProgress()
+  const { unlocked, isStepComplete, mainSteps, toolsNavSteps } = useFlowProgress()
   const currentStep = pathToStepId(location.pathname)
 
   return (
-    <nav className="flow-stepper" aria-label="Projection steps">
+    <nav className="flow-stepper" aria-label="Main navigation">
       <ol className="flow-stepper__list">
         {mainSteps.map((step) => {
           const isCurrent = currentStep === step.id
@@ -50,25 +50,30 @@ export function FlowStepper() {
             </li>
           )
         })}
+
+        {toolsNavSteps.map((step) => {
+          const isCurrent = currentStep === step.id
+
+          return (
+            <li
+              key={step.id}
+              className={`flow-stepper__item flow-stepper__item--tools${
+                isCurrent ? ' flow-stepper__item--current' : ''
+              }`}
+            >
+              <NavLink
+                to={step.path}
+                className={({ isActive }) =>
+                  `flow-stepper__link${isActive ? ' flow-stepper__link--active' : ''}`
+                }
+                aria-current={isCurrent ? 'page' : undefined}
+              >
+                <span className="flow-stepper__label">{step.label}</span>
+              </NavLink>
+            </li>
+          )
+        })}
       </ol>
-
-      {optionalSteps.map((step) => {
-        if (!unlocked[step.id]) {
-          return null
-        }
-
-        return (
-          <NavLink
-            key={step.id}
-            to={step.path}
-            className={({ isActive }) =>
-              `flow-stepper__optional${isActive ? ' flow-stepper__optional--active' : ''}`
-            }
-          >
-            {step.label}
-          </NavLink>
-        )
-      })}
     </nav>
   )
 }

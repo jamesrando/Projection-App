@@ -3,7 +3,7 @@ import { useGoal } from '@/features/goals/useGoal'
 import { useSavedGoalRuns } from '@/features/goals/useSavedGoalRuns'
 import { financesEstablished } from '@/features/profile/model'
 import { useProfile } from '@/features/profile/useProfile'
-import { flowUnlocks, MAIN_FLOW_STEPS, OPTIONAL_FLOW_STEPS, type FlowStepId } from './flowSteps'
+import { flowUnlocks, MAIN_FLOW_STEPS, TOOLS_NAV_STEPS, type FlowStepId } from './flowSteps'
 
 export type FlowUnlocks = Record<FlowStepId, boolean>
 
@@ -18,16 +18,14 @@ export function useFlowProgress() {
     savePending,
   })
   const hasResults = result !== null || savedRuns.length > 0
-  const canAccessSalary = profile.annualSalary !== null && profile.annualSalary > 0
 
   const unlocked = useMemo<FlowUnlocks>(
     () =>
       flowUnlocks({
         financesComplete,
         hasResults,
-        canAccessSalary,
       }),
-    [financesComplete, hasResults, canAccessSalary],
+    [financesComplete, hasResults],
   )
 
   const nextPath = useMemo(() => {
@@ -71,7 +69,7 @@ export function useFlowProgress() {
     nextPath,
     nextLabel,
     mainSteps: MAIN_FLOW_STEPS,
-    optionalSteps: OPTIONAL_FLOW_STEPS,
+    toolsNavSteps: TOOLS_NAV_STEPS,
     isStepComplete,
   }
 }

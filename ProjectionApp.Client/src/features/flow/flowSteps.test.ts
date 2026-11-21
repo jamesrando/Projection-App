@@ -8,35 +8,37 @@ describe('flowSteps', () => {
     expect(pathToStepId('/calculator')).toBe('calculator')
     expect(pathToStepId('/results')).toBe('results')
     expect(pathToStepId('/projections')).toBe('results')
-    expect(pathToStepId('/salary')).toBe('salary')
+    expect(pathToStepId('/tools')).toBe('tools')
+    expect(pathToStepId('/tools/take-home')).toBe('tools')
+    expect(pathToStepId('/salary')).toBe('tools')
   })
 
   it('keeps calculator and results locked until finances are established', () => {
     const locked = flowUnlocks({
       financesComplete: false,
       hasResults: true,
-      canAccessSalary: true,
     })
 
     expect(locked.calculator).toBe(false)
     expect(locked.results).toBe(false)
+    expect(locked.tools).toBe(true)
 
     const financesOnly = flowUnlocks({
       financesComplete: true,
       hasResults: false,
-      canAccessSalary: false,
     })
 
     expect(financesOnly.calculator).toBe(true)
     expect(financesOnly.results).toBe(false)
+    expect(financesOnly.tools).toBe(true)
 
     const ready = flowUnlocks({
       financesComplete: true,
       hasResults: true,
-      canAccessSalary: false,
     })
 
     expect(ready.results).toBe(true)
+    expect(ready.tools).toBe(true)
   })
 
   it('redirects locked steps to the nearest valid step', () => {
