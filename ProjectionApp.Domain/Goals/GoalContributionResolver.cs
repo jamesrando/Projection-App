@@ -14,8 +14,8 @@ public static class GoalContributionResolver
 
         if (profile.AnnualSalary is > 0m)
         {
-            var netAnnual = UkTaxCalculator.CalculateNetAnnual(profile.AnnualSalary.Value);
-            var savingsMonthly = BudgetSplitter.Split(netAnnual).Savings.Monthly;
+            var takeHome = TakeHomeCalculator.Calculate(new TakeHomeInput(profile.AnnualSalary.Value));
+            var savingsMonthly = BudgetSplitter.Split(takeHome.NetAnnual).Savings.Monthly;
             return (savingsMonthly, true);
         }
 

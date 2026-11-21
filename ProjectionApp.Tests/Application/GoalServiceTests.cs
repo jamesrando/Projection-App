@@ -26,7 +26,7 @@ public class GoalServiceTests
         Assert.Equal(75m, result.ProgressPercent);
         Assert.Null(result.MonthlyInvestmentContributions);
         Assert.True(result.ContributionsInferredFromSalary);
-        Assert.Equal(1_142.62m, result.EffectiveMonthlyContributions);
+        Assert.Equal(1_142.63m, result.EffectiveMonthlyContributions);
         Assert.Equal(22, result.EstimatedMonthsToGoal);
         Assert.Equal(1.83m, result.EstimatedYearsToGoal);
         Assert.False(result.IsGoalMet);

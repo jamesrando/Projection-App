@@ -59,7 +59,7 @@ OpenAPI is available in Development at `/openapi/v1.json`.
 
 - **Goal calculator** — compound monthly growth on investments and cash savings toward a target
 - **Salary inference** — when monthly contributions are blank, estimates 20% of net income from salary
-- **Take-home pay** — UK 2025/26 income tax and National Insurance with 50/30/20 budget split
+- **Take-home pay** — UK 2026/27 income tax and National Insurance with 50/30/20 budget split
 - **Session history** — goal run results saved in the browser tab via sessionStorage
 
 ## Branching
