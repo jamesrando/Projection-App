@@ -1,0 +1,17 @@
+**/.git
+**/.vs
+**/.idea
+**/.cursor
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/data
+**/user-profile.json
+**/.env
+**/.env.*
+ProjectionApp.Tests
+*.md
+compose.yaml
+Dockerfile
+.dockerignore

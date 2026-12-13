@@ -2,6 +2,33 @@
 
 Personal finance projection calculator — estimate how long it takes to reach a savings target, with UK take-home pay and budget guidance.
 
+## Run it
+
+Docker is the only dependency. From this folder:
+
+```powershell
+docker compose up --build
+```
+
+Open [http://localhost:8080](http://localhost:8080). The saved profile lives in the `projection-data` volume, so it survives restarts.
+
+After a push to `main` publishes the image, the same app can be started without a local build:
+
+```powershell
+docker compose pull
+docker compose up -d
+```
+
+Or with a single container:
+
+```powershell
+docker run -d --name projection-app -p 8080:8080 -v projection-data:/app/data ghcr.io/jamesrando/projection-app:latest
+```
+
+The published image is [ghcr.io/jamesrando/projection-app](https://github.com/jamesrando/Projection-App/pkgs/container/projection-app). The first workflow run creates that package; set its visibility to Public on the package page so other people can pull it. It then shows under Packages on this repository, next to the source download.
+
+This build is one shared profile with no login. Run it on your own machine, or behind a private network. Do not publish port 8080 on the public internet as-is.
+
 ## Structure
 
 ```

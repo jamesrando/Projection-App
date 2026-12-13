@@ -36,8 +36,27 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseHttpsRedirection();
+var listenUrls = app.Configuration["ASPNETCORE_URLS"] ?? string.Empty;
+var httpsConfigured = listenUrls.Contains("https://", StringComparison.OrdinalIgnoreCase)
+    || !string.IsNullOrEmpty(app.Configuration["ASPNETCORE_HTTPS_PORTS"]);
+if (httpsConfigured)
+{
+    app.UseHttpsRedirection();
+}
+
+var clientIndex = Path.Combine(app.Environment.ContentRootPath, "wwwroot", "index.html");
+var serveClient = File.Exists(clientIndex);
+if (serveClient)
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+}
 
 app.MapControllers();
+
+if (serveClient)
+{
+    app.MapFallbackToFile("index.html");
+}
 
 app.Run();
