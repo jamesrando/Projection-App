@@ -37,6 +37,16 @@
   background: var(--money);
 }
 
+.goal-split__segment--equity,
+.goal-split__dot--equity {
+  background: var(--money);
+}
+
+.goal-split__segment--mortgage,
+.goal-split__dot--mortgage {
+  background: var(--interest);
+}
+
 .goal-split__dot--contributions,
 .goal-composition__segment--contributions {
   background: var(--accent);

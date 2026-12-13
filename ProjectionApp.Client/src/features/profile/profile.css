@@ -537,8 +537,14 @@
   font-size: 0.9375rem;
 }
 
-.investment-breakdown__add {
+.investment-breakdown__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   margin-top: 0.75rem;
+}
+
+.investment-breakdown__add {
   padding: 0.625rem 0.875rem;
   border: 1px dashed var(--border);
   border-radius: 10px;
@@ -547,6 +553,12 @@
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
+}
+
+.investment-breakdown__add--property {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--money) 40%, var(--border));
+  color: var(--money);
 }
 
 .investment-breakdown__add:disabled {

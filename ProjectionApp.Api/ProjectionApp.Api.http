@@ -16,3 +16,16 @@ Content-Type: application/json
 {
   "targetAmount": 100000
 }
+
+###
+
+POST {{ProjectionApp.Api_HostAddress}}/api/property-equity
+Content-Type: application/json
+
+{
+  "currentValue": 350000,
+  "outstandingMortgage": 210000,
+  "purchasePrice": 300000,
+  "deposit": 50000,
+  "extraInvested": 10000
+}

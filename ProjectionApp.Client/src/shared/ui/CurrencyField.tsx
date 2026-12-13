@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, type FocusEvent } from 'react'
 import { currencySymbol, parseCurrencyInput } from '@/shared/lib/format/currency'
 
 export function validateCurrencyInput(raw: string): string | null {
@@ -49,8 +49,9 @@ export function CurrencyField({
     setDraft(value === null ? '' : String(value))
   }, [value])
 
-  function handleBlur() {
-    const validationError = validateCurrencyInput(draft)
+  function handleBlur(event: FocusEvent<HTMLInputElement>) {
+    const raw = event.currentTarget.value
+    const validationError = validateCurrencyInput(raw)
     if (validationError) {
       onError?.(validationError)
       setDraft(value === null ? '' : String(value))
@@ -58,7 +59,7 @@ export function CurrencyField({
     }
 
     onError?.(null)
-    const parsed = parseCurrencyInput(draft)
+    const parsed = parseCurrencyInput(raw)
     onChange(parsed)
     setDraft(parsed === null ? '' : String(parsed))
   }

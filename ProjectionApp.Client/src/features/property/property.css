@@ -1,0 +1,28 @@
+.property-equity .take-home-results__hero--negative {
+  background: color-mix(in srgb, var(--interest) 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--interest) 22%, var(--border));
+}
+
+.property-equity .take-home-results__hero--negative .take-home-results__hero-value {
+  color: var(--interest);
+}
+
+.property-equity .goal-split__legend-hint {
+  display: block;
+}
+
+.take-home-payslip__row--plain th,
+.take-home-payslip__row--plain td {
+  color: var(--text-muted);
+}
+
+.take-home-payslip__row--gain td {
+  color: var(--money);
+  font-weight: 600;
+}
+
+.take-home-payslip__row--loss th,
+.take-home-payslip__row--loss td {
+  color: var(--interest);
+  font-weight: 700;
+}

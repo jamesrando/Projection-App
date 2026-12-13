@@ -92,6 +92,17 @@ export function defaultCategoryForNewHolding(
   return firstUnused?.value ?? 'other'
 }
 
+export function canAddPropertyEquityHolding(
+  holdings: InvestmentHoldingRow[],
+  equityBalance: number | null,
+): boolean {
+  if (equityBalance === null || equityBalance <= 0) {
+    return false
+  }
+
+  return !holdings.some((holding) => holding.category === 'propertyEquity')
+}
+
 export function createInvestmentHoldingRow(
   partial?: Partial<Omit<InvestmentHoldingRow, 'id'>>,
 ): InvestmentHoldingRow {

@@ -3,7 +3,9 @@ import { CurrencyField } from '@/shared/ui/CurrencyField'
 import { PercentField } from '@/shared/ui/PercentField'
 import { formatCurrency } from '@/shared/lib/format/currency'
 import { formatPercent } from '@/shared/lib/format/percent'
+import { sessionPropertyEquityBalance } from '@/features/property/propertySession'
 import {
+  canAddPropertyEquityHolding,
   createInvestmentHoldingRow,
   defaultCategoryForNewHolding,
   INVESTMENT_CATEGORY_OPTIONS,
@@ -284,14 +286,35 @@ export function InvestmentBreakdownEditor({
     row?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }, [activeExpandedId, holdings])
 
+  const propertyEquityBalance = sessionPropertyEquityBalance()
+  const showPropertyEquityOption = canAddPropertyEquityHolding(holdings, propertyEquityBalance)
+
+  function appendHolding(row: InvestmentHoldingRow) {
+    expandIntentRef.current = row.id
+    scrollToExpandedIdRef.current = row.id
+    setExpandedId(row.id)
+    onChange([...holdings, row])
+  }
+
   function addHolding() {
-    const newRow = createInvestmentHoldingRow({
-      category: defaultCategoryForNewHolding(holdings),
-    })
-    expandIntentRef.current = newRow.id
-    scrollToExpandedIdRef.current = newRow.id
-    setExpandedId(newRow.id)
-    onChange([...holdings, newRow])
+    appendHolding(
+      createInvestmentHoldingRow({
+        category: defaultCategoryForNewHolding(holdings),
+      }),
+    )
+  }
+
+  function addPropertyEquityHolding() {
+    if (propertyEquityBalance === null) {
+      return
+    }
+
+    appendHolding(
+      createInvestmentHoldingRow({
+        category: 'propertyEquity',
+        balance: propertyEquityBalance,
+      }),
+    )
   }
 
   function removeHolding(rowId: string) {
@@ -351,14 +374,26 @@ export function InvestmentBreakdownEditor({
         ))}
       </ul>
 
-      <button
-        type="button"
-        className="investment-breakdown__add"
-        disabled={disabled}
-        onClick={addHolding}
-      >
-        Add another holding
-      </button>
+      <div className="investment-breakdown__actions">
+        <button
+          type="button"
+          className="investment-breakdown__add"
+          disabled={disabled}
+          onClick={addHolding}
+        >
+          Add another holding
+        </button>
+        {showPropertyEquityOption && propertyEquityBalance !== null && (
+          <button
+            type="button"
+            className="investment-breakdown__add investment-breakdown__add--property"
+            disabled={disabled}
+            onClick={addPropertyEquityHolding}
+          >
+            Add property equity ({formatCurrency(propertyEquityBalance)})
+          </button>
+        )}
+      </div>
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  canAddPropertyEquityHolding,
   createInvestmentHoldingRow,
   defaultCategoryForNewHolding,
   getInvestmentSummaryLines,
@@ -16,6 +17,29 @@ describe('defaultCategoryForNewHolding', () => {
         createInvestmentHoldingRow({ category: 'stocksIsa' }),
       ]),
     ).toBe('pension')
+  })
+})
+
+describe('canAddPropertyEquityHolding', () => {
+  it('offers the tool equity when it is positive and not already a holding', () => {
+    expect(canAddPropertyEquityHolding([], 140_000)).toBe(true)
+    expect(
+      canAddPropertyEquityHolding(
+        [createInvestmentHoldingRow({ category: 'stocksIsa', balance: 5_000 })],
+        140_000,
+      ),
+    ).toBe(true)
+  })
+
+  it('does not offer a duplicate or invalid equity amount', () => {
+    expect(canAddPropertyEquityHolding([], null)).toBe(false)
+    expect(canAddPropertyEquityHolding([], 0)).toBe(false)
+    expect(
+      canAddPropertyEquityHolding(
+        [createInvestmentHoldingRow({ category: 'propertyEquity', balance: 140_000 })],
+        140_000,
+      ),
+    ).toBe(false)
   })
 })
 
@@ -61,7 +85,6 @@ describe('switchInvestmentsEntryMode', () => {
       investmentInterestRate: 6,
       monthlyInvestmentContributions: 400,
       investmentsEntryMode: 'simple' as const,
-      investmentHoldings: [],
     }
 
     const next = switchInvestmentsEntryMode(form, 'breakdown')

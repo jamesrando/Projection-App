@@ -10,6 +10,7 @@ describe('flowSteps', () => {
     expect(pathToStepId('/projections')).toBe('results')
     expect(pathToStepId('/tools')).toBe('tools')
     expect(pathToStepId('/tools/take-home')).toBe('tools')
+    expect(pathToStepId('/tools/property-equity')).toBe('tools')
     expect(pathToStepId('/salary')).toBe('tools')
   })
 
