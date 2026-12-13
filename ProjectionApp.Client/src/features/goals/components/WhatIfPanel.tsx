@@ -126,7 +126,7 @@ export function WhatIfPanel({
       <div className="what-if-panel__sliders">
         <div className="what-if-slider">
           <div className="what-if-slider__label-row">
-            <label htmlFor="contribution-delta">Extra monthly savings</label>
+            <label htmlFor="contribution-delta">Extra monthly contributions</label>
             <span className="what-if-slider__value">{formatContributionDelta(contributionDelta)}</span>
           </div>
           <input

@@ -45,7 +45,8 @@ export function ResultsScreen() {
         <GoalResults
           result={whatIf.displayResult}
           compareBaseline={whatIf.hasChanges ? baselineResult : undefined}
-          afterHero={
+          onResetScenario={whatIf.reset}
+          whatIfSlot={
             <WhatIfPanel
               baseline={baselineResult}
               contributionDelta={whatIf.contributionDelta}
@@ -82,7 +83,7 @@ export function ResultsScreen() {
         <Link to="/finances" className="flow-footer__back">
           ← Edit finances
         </Link>
-        <Link to="/finances" className="profile__continue">
+        <Link to="/calculator" className="profile__continue">
           Run another calculation
         </Link>
       </footer>

@@ -18,6 +18,7 @@ import {
   MIN_ANNUAL_INFLATION_PERCENT,
   discountToToday,
 } from '../lib/realMoney'
+import { chartYearTicks } from '../lib/goalTimelineCopy'
 import type { GoalTimelinePoint } from '../types'
 
 type MoneyBasis = 'nominal' | 'real'
@@ -50,8 +51,14 @@ function formatMonthAxis(month: number, maxMonth: number): string {
     return `M${month}`
   }
 
+  if (month % 12 === 0) {
+    const years = month / 12
+    return `${years}y`
+  }
+
   const years = month / 12
-  return years < 10 ? `${years.toFixed(1)}y` : `${Math.round(years)}y`
+  const text = years.toFixed(1).replace(/\.0$/, '')
+  return `${text}y`
 }
 
 function inBasis(amount: number, month: number, annualInflationPercent: number | null): number {
@@ -228,6 +235,7 @@ export function GoalTimelineChart({
     annualInflationPercent,
   )
   const maxMonth = chartData[chartData.length - 1]?.month ?? 0
+  const xAxisTicks = chartYearTicks(maxMonth)
   const showGoalMonthMarker =
     moneyBasis === 'nominal' &&
     isReachable &&
@@ -316,11 +324,12 @@ export function GoalTimelineChart({
             <CartesianGrid stroke={CHART_COLORS.grid} strokeDasharray="4 4" vertical={false} />
             <XAxis
               dataKey="month"
+              ticks={xAxisTicks.length > 0 ? xAxisTicks : undefined}
               tickFormatter={(month) => formatMonthAxis(Number(month), maxMonth)}
               tick={{ fill: CHART_COLORS.muted, fontSize: 12 }}
               axisLine={{ stroke: CHART_COLORS.grid }}
               tickLine={false}
-              interval="preserveStartEnd"
+              interval={xAxisTicks.length > 0 ? 0 : 'preserveStartEnd'}
               minTickGap={24}
             />
             <YAxis
@@ -356,15 +365,6 @@ export function GoalTimelineChart({
               stroke={CHART_COLORS.investments}
               strokeWidth={1.5}
               activeDot={{ r: 4, stroke: CHART_COLORS.goal, strokeWidth: 2 }}
-            />
-            <Line
-              type="monotone"
-              dataKey="interest"
-              name="Interest earned"
-              stroke={CHART_COLORS.interest}
-              strokeWidth={2.5}
-              dot={false}
-              activeDot={{ r: 4 }}
             />
             {showBaseline && (
               <Line
@@ -426,14 +426,6 @@ export function GoalTimelineChart({
             aria-hidden="true"
           />
           <span>Cash savings</span>
-        </li>
-        <li>
-          <span
-            className="goal-chart__swatch"
-            style={{ backgroundColor: CHART_COLORS.interest }}
-            aria-hidden="true"
-          />
-          <span>Interest earned</span>
         </li>
         <li>
           <span className="goal-chart__swatch goal-chart__swatch--goal" aria-hidden="true" />

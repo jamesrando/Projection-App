@@ -1,95 +1,73 @@
 import type { ReactNode } from 'react'
 import { formatCurrency } from '@/shared/lib/format/currency'
-import { formatPercent } from '@/shared/lib/format/percent'
-import { formatSharePercent, sharePercentOfTotal } from '@/shared/lib/format/share'
+import { sharePercentOfTotal } from '@/shared/lib/format/share'
 import { InvestmentsSavingsSplit } from '@/shared/ui/InvestmentsSavingsSplit'
-import { StatCard } from '@/shared/ui/StatCard'
 import type { GoalBreakdown, SavingsGoalResult } from '../types'
+import {
+  formatGoalReachHeadline,
+  formatGoalReachSubcopy,
+  formatHumanTimelineMonths,
+  formatProjectionAssumptionsCaption,
+} from '../lib/goalTimelineCopy'
 import { formatMonthsDelta } from '../useWhatIfAnalysis'
 import { GoalInvestmentProjectionDisclosure } from './GoalInvestmentProjectionDisclosure'
 import { GoalTimelineChart } from './GoalTimelineChart'
-
-function formatYears(years: number): string {
-  const text = years.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')
-  return `${text} ${years === 1 ? 'year' : 'years'}`
-}
-
-function formatMonths(months: number): string {
-  return `${months} ${months === 1 ? 'month' : 'months'}`
-}
 
 function hasSimulatedBreakdown(breakdown: GoalBreakdown): boolean {
   return breakdown.projectedInvestments !== null && breakdown.projectedCashSavings !== null
 }
 
-interface AssumptionTileProps {
-  label: string
-  value: string
-  hint: string
-}
-
-function AssumptionTile({ label, value, hint }: AssumptionTileProps) {
-  return (
-    <div className="goal-tile">
-      <span className="goal-tile__label">{label}</span>
-      <span className="goal-tile__value">{value}</span>
-      <span className="goal-tile__hint">{hint}</span>
-    </div>
-  )
-}
-
-interface GrowthCompositionProps {
+interface GrowthEquationProps {
+  starting: number
   contributions: number
+  totalInterest: number
+  projectedTotal: number
   investmentInterest: number
   savingsInterest: number
+  monthsToGoal: number
 }
 
-function GrowthComposition({
+function GrowthEquation({
+  starting,
   contributions,
+  totalInterest,
+  projectedTotal,
   investmentInterest,
   savingsInterest,
-}: GrowthCompositionProps) {
-  const totalInterest = investmentInterest + savingsInterest
-  const total = contributions + totalInterest
-  if (total <= 0) {
-    return null
-  }
-
-  const contributionsShare = Math.round((contributions / total) * 1000) / 10
-  const interestShare = Math.round((totalInterest / total) * 1000) / 10
-
+  monthsToGoal,
+}: GrowthEquationProps) {
   return (
-    <div className="goal-composition">
-      <div
-        className="goal-composition__bar"
-        role="img"
-        aria-label={`Contributions ${formatSharePercent(contributionsShare)}, interest ${formatSharePercent(interestShare)}`}
-      >
-        {contributionsShare > 0 && (
-          <span
-            className="goal-composition__segment goal-composition__segment--contributions"
-            style={{ width: `${contributionsShare}%` }}
-          />
-        )}
-        {interestShare > 0 && (
-          <span
-            className="goal-composition__segment goal-composition__segment--interest"
-            style={{ width: `${interestShare}%` }}
-          />
-        )}
-      </div>
-      <ul className="goal-composition__legend">
-        <li>
-          <span className="goal-split__dot goal-split__dot--contributions" aria-hidden="true" />
-          <span>Contributions</span>
-          <strong>{formatCurrency(contributions)}</strong>
-        </li>
-        <li>
-          <span className="goal-split__dot goal-split__dot--interest" aria-hidden="true" />
-          <span>Interest earned</span>
-          <strong>{formatCurrency(totalInterest)}</strong>
-        </li>
-      </ul>
+    <div className="goal-equation">
+      <p className="goal-equation__line">
+        <span className="goal-equation__term">
+          <strong>{formatCurrency(starting)}</strong> starting
+        </span>
+        <span className="goal-equation__operator" aria-hidden="true">
+          +
+        </span>
+        <span className="goal-equation__term">
+          <strong>{formatCurrency(contributions)}</strong> contributions
+        </span>
+        <span className="goal-equation__operator" aria-hidden="true">
+          +
+        </span>
+        <span className="goal-equation__term">
+          <strong>{formatCurrency(totalInterest)}</strong> interest
+        </span>
+        <span className="goal-equation__operator" aria-hidden="true">
+          =
+        </span>
+        <span className="goal-equation__term goal-equation__term--total">
+          <strong>{formatCurrency(projectedTotal)}</strong>
+        </span>
+      </p>
+      {totalInterest > 0 && (
+        <p className="goal-equation__detail">
+          Over {formatHumanTimelineMonths(monthsToGoal)}, interest includes{' '}
+          {formatCurrency(investmentInterest)} from investments and {formatCurrency(savingsInterest)}{' '}
+          from cash savings.
+        </p>
+      )}
     </div>
   )
 }
@@ -119,13 +97,20 @@ function GoalPanel({
 interface GoalResultsProps {
   result: SavingsGoalResult
   compareBaseline?: SavingsGoalResult | null
-  afterHero?: ReactNode
+  whatIfSlot?: ReactNode
+  onResetScenario?: () => void
 }
 
-export function GoalResults({ result, compareBaseline, afterHero }: GoalResultsProps) {
+export function GoalResults({
+  result,
+  compareBaseline,
+  whatIfSlot,
+  onResetScenario,
+}: GoalResultsProps) {
   const { breakdown } = result
   const simulatedBreakdownAvailable = hasSimulatedBreakdown(breakdown)
   const targetLabel = formatCurrency(result.targetAmount)
+  const viewingScenario = Boolean(compareBaseline)
   const monthsDelta =
     compareBaseline && !compareBaseline.isGoalMet
       ? formatMonthsDelta(compareBaseline.estimatedMonthsToGoal, result.estimatedMonthsToGoal)
@@ -141,55 +126,43 @@ export function GoalResults({ result, compareBaseline, afterHero }: GoalResultsP
       ? breakdown.projectedInvestments + breakdown.projectedCashSavings
       : 0
 
-  const timelineLabel = result.isGoalMet
-    ? 'Goal reached'
-    : !result.isReachable
-      ? 'Goal unreachable'
-      : result.estimatedMonthsToGoal === null
-        ? 'Timeline unavailable'
-        : formatYears(result.estimatedYearsToGoal!)
-
-  const timelineDetail = result.isGoalMet
-    ? `You are already at or above ${targetLabel}.`
-    : !result.isReachable
-      ? 'Goal may not be reachable with current assumptions within 100 years.'
-      : result.estimatedMonthsToGoal === null
-        ? 'Add an annual interest rate, monthly contribution, or salary so we can estimate savings.'
-        : formatMonths(result.estimatedMonthsToGoal)
+  const headline = formatGoalReachHeadline(result)
+  const subcopy = formatGoalReachSubcopy(result, viewingScenario ? 'scenario' : 'current')
+  const assumptionsCaption = formatProjectionAssumptionsCaption(result)
 
   return (
     <div className="goal-results-stack">
       <section className="goal-hero" aria-label="Goal summary">
-        <div className="goal-hero__top">
-          <div>
-            <p className="goal-hero__eyebrow">Progress toward {targetLabel}</p>
-            <p className="goal-hero__percent">{result.progressPercent.toFixed(1)}%</p>
-          </div>
-          <div
-            className={`goal-hero__badge${
-              result.isGoalMet ? ' goal-hero__badge--met' : !result.isReachable ? ' goal-hero__badge--warning' : ''
-            }`}
-          >
-            <span className="goal-hero__badge-label">
-              {result.isGoalMet ? 'Status' : 'Estimated timeline'}
-            </span>
-            <span className="goal-hero__badge-value">{timelineLabel}</span>
-            <span className="goal-hero__badge-detail">{timelineDetail}</span>
-            {monthsDelta && (
-              <span
-                className={`goal-hero__delta${
-                  monthsDelta.includes('sooner')
-                    ? ' goal-hero__delta--positive'
-                    : ' goal-hero__delta--negative'
-                }`}
-              >
-                {monthsDelta}
-              </span>
+        {viewingScenario && (
+          <div className="goal-scenario-banner" role="status">
+            <p className="goal-scenario-banner__text">
+              Viewing a scenario
+              {monthsDelta ? ` — ${monthsDelta} than your current plan` : ' with adjusted assumptions'}
+            </p>
+            {onResetScenario && (
+              <button type="button" className="goal-scenario-banner__reset" onClick={onResetScenario}>
+                Reset
+              </button>
             )}
           </div>
-        </div>
+        )}
 
-        {afterHero}
+        <div className="goal-hero__top">
+          <div className="goal-hero__copy">
+            <p className="goal-hero__eyebrow">Goal target {targetLabel}</p>
+            <h2 className="goal-hero__headline">{headline}</h2>
+            <p className="goal-hero__subcopy">{subcopy}</p>
+          </div>
+          {!result.isGoalMet && result.isReachable && result.estimatedMonthsToGoal !== null && (
+            <div className="goal-hero__aside">
+              <span className="goal-hero__aside-label">Progress</span>
+              <span className="goal-hero__aside-value">{result.progressPercent.toFixed(1)}%</span>
+              <span className="goal-hero__aside-detail">
+                {formatCurrency(result.remainingAmount)} left to go
+              </span>
+            </div>
+          )}
+        </div>
 
         <div
           className="goal-hero__progress"
@@ -208,20 +181,10 @@ export function GoalResults({ result, compareBaseline, afterHero }: GoalResultsP
           <span>{formatCurrency(result.targetAmount)}</span>
         </div>
 
-        <div className="goal-hero__stats">
-          <StatCard label="Current position" value={formatCurrency(result.currentPosition)} tone="money" />
-          <StatCard label="Gap to goal" value={formatCurrency(result.remainingAmount)} />
-          <StatCard
-            label="Monthly contributions"
-            value={formatCurrency(result.effectiveMonthlyContributions, true)}
-          />
-          <StatCard
-            label="Investment rate"
-            value={formatPercent(result.investmentInterestRate)}
-            tone="accent"
-          />
-        </div>
+        <p className="goal-hero__assumptions">{assumptionsCaption}</p>
       </section>
+
+      {whatIfSlot}
 
       {result.monthlySeries && result.monthlySeries.length > 1 && (
         <GoalPanel
@@ -241,7 +204,7 @@ export function GoalResults({ result, compareBaseline, afterHero }: GoalResultsP
       )}
 
       <div className="goal-panels">
-        <GoalPanel title="Current position" description="How your total balance is split today.">
+        <GoalPanel title="Today" description="How your total balance is split now.">
           <InvestmentsSavingsSplit
             investments={breakdown.currentInvestments}
             savings={breakdown.currentCashSavings}
@@ -250,104 +213,52 @@ export function GoalResults({ result, compareBaseline, afterHero }: GoalResultsP
           />
         </GoalPanel>
 
-        <GoalPanel
-          title="Monthly assumptions"
-          description="Rates and contributions used in this projection."
-        >
-          <div className="goal-tile-grid">
-            <AssumptionTile
-              label="Investment contributions"
-              value={formatCurrency(result.effectiveMonthlyContributions, true)}
-              hint={
-                result.contributionsInferredFromSalary
-                  ? 'Estimated as 20% of net monthly income (50/30/20 rule)'
-                  : 'Added to investments each month'
-              }
+        {simulatedBreakdownAvailable && (
+          <GoalPanel
+            title="At goal"
+            description={`Projected split after ${formatHumanTimelineMonths(result.estimatedMonthsToGoal!)}.`}
+          >
+            <InvestmentsSavingsSplit
+              investments={breakdown.projectedInvestments!}
+              savings={breakdown.projectedCashSavings!}
+              investmentsShare={sharePercentOfTotal(
+                breakdown.projectedInvestments!,
+                projectedTotal,
+              )}
+              savingsShare={sharePercentOfTotal(breakdown.projectedCashSavings!, projectedTotal)}
             />
-            <AssumptionTile
-              label="Investment rate"
-              value={formatPercent(result.investmentInterestRate)}
-              hint="Annual, compounded monthly"
-            />
-            <AssumptionTile
-              label="Savings rate"
-              value={formatPercent(result.savingsInterestRate)}
-              hint="Annual, compounded monthly"
-            />
-            <AssumptionTile
-              label="Est. investment growth"
-              value={formatCurrency(breakdown.estimatedMonthlyInvestmentGrowth, true)}
-              hint="First month interest + contributions"
-            />
-            <AssumptionTile
-              label="Est. savings growth"
-              value={formatCurrency(breakdown.estimatedMonthlySavingsGrowth, true)}
-              hint="First month interest on savings"
-            />
-          </div>
-        </GoalPanel>
+            <div className="goal-panel__footer-stat">
+              <span>Projected total</span>
+              <strong>{formatCurrency(projectedTotal)}</strong>
+            </div>
+            {breakdown.investmentHoldingProjections &&
+              breakdown.investmentHoldingProjections.length > 1 &&
+              breakdown.projectedInvestments !== null && (
+                <GoalInvestmentProjectionDisclosure
+                  className="goal-panel__holding-breakdown"
+                  projections={breakdown.investmentHoldingProjections}
+                  projectedInvestmentsTotal={breakdown.projectedInvestments}
+                />
+              )}
+          </GoalPanel>
+        )}
 
         {simulatedBreakdownAvailable && (
-          <>
-            <GoalPanel
-              title="At goal"
-              description={`Projected split after ${formatMonths(result.estimatedMonthsToGoal!)}.`}
-            >
-              <InvestmentsSavingsSplit
-                investments={breakdown.projectedInvestments!}
-                savings={breakdown.projectedCashSavings!}
-                investmentsShare={sharePercentOfTotal(
-                  breakdown.projectedInvestments!,
-                  projectedTotal,
-                )}
-                savingsShare={sharePercentOfTotal(breakdown.projectedCashSavings!, projectedTotal)}
-              />
-              <div className="goal-panel__footer-stat">
-                <span>Projected total</span>
-                <strong>{formatCurrency(projectedTotal)}</strong>
-              </div>
-              {breakdown.investmentHoldingProjections &&
-                breakdown.investmentHoldingProjections.length > 1 &&
-                breakdown.projectedInvestments !== null && (
-                  <GoalInvestmentProjectionDisclosure
-                    className="goal-panel__holding-breakdown"
-                    projections={breakdown.investmentHoldingProjections}
-                    projectedInvestmentsTotal={breakdown.projectedInvestments}
-                  />
-                )}
-            </GoalPanel>
-
-            <GoalPanel
-              title="How you get there"
-              description={`Estimated growth over ${formatMonths(result.estimatedMonthsToGoal!)}.`}
-              className="goal-panel--wide"
-            >
-              <GrowthComposition
-                contributions={breakdown.totalContributionsAdded ?? 0}
-                investmentInterest={breakdown.investmentInterestEarned ?? 0}
-                savingsInterest={breakdown.savingsInterestEarned ?? 0}
-              />
-              <div className="goal-detail-grid">
-                <StatCard
-                  label="Contributions added"
-                  value={formatCurrency(breakdown.totalContributionsAdded)}
-                />
-                <StatCard
-                  label="Investment interest"
-                  value={formatCurrency(breakdown.investmentInterestEarned)}
-                />
-                <StatCard
-                  label="Savings interest"
-                  value={formatCurrency(breakdown.savingsInterestEarned)}
-                />
-                <StatCard
-                  label="Total interest"
-                  value={formatCurrency(breakdown.totalInterestEarned)}
-                  tone="money"
-                />
-              </div>
-            </GoalPanel>
-          </>
+          <GoalPanel
+            title="How you get there"
+            description={`Growth over ${formatHumanTimelineMonths(result.estimatedMonthsToGoal!)}.`}
+            className="goal-panel--wide"
+          >
+            <GrowthEquation
+              starting={result.currentPosition}
+              contributions={breakdown.totalContributionsAdded ?? 0}
+              totalInterest={breakdown.totalInterestEarned ?? 0}
+              projectedTotal={projectedTotal}
+              investmentInterest={breakdown.investmentInterestEarned ?? 0}
+              savingsInterest={breakdown.savingsInterestEarned ?? 0}
+              monthsToGoal={result.estimatedMonthsToGoal!}
+            />
+          </GoalPanel>
         )}
       </div>
     </div>
