@@ -8,7 +8,9 @@ import {
 } from '@/features/salary/payeTypes'
 import { CurrencyField } from '@/shared/ui/CurrencyField'
 import { PercentField } from '@/shared/ui/PercentField'
+import { advancedPayDetailsSummary } from '../payDetailsSummary'
 import type { TakeHomeFormState } from '../takeHomeForm'
+import { TakeHomeDisclosure } from './TakeHomeDisclosure'
 
 interface PayDetailsFieldsProps {
   values: TakeHomeFormState
@@ -122,6 +124,7 @@ export function PayDetailsFields({
 }: PayDetailsFieldsProps) {
   const showPensionArrangement =
     values.pensionContributionPercent !== null && values.pensionContributionPercent > 0
+  const advancedSummary = advancedPayDetailsSummary(values)
 
   return (
     <div className="take-home-form">
@@ -143,88 +146,86 @@ export function PayDetailsFields({
         />
       </section>
 
-      <section className="take-home-form__section" aria-labelledby="take-home-section-tax">
-        <header className="take-home-form__section-head">
-          <p id="take-home-section-tax" className="take-home-form__eyebrow">
-            Tax &amp; NI
-          </p>
-        </header>
-        <div className="take-home-form__grid">
-          <ProfileTextField
-            id="taxCode"
-            label="Tax code"
-            hint="Usually 1257L, or 0T / BR."
-            value={values.taxCode}
-            disabled={disabled}
-            onChange={onTaxCodeChange}
-          />
-          <ProfileSelectField
-            id="payFrequency"
-            label="Pay frequency"
-            hint="Affects NI and student loan maths."
-            value={values.payFrequency}
-            disabled={disabled}
-            options={PAY_FREQUENCY_OPTIONS}
-            onChange={(value) => onPayFrequencyChange(value as PayFrequency)}
-          />
-        </div>
-      </section>
-
-      <section className="take-home-form__section" aria-labelledby="take-home-section-deductions">
-        <header className="take-home-form__section-head">
-          <p id="take-home-section-deductions" className="take-home-form__eyebrow">
-            Pension &amp; student loan
-          </p>
-          <p className="take-home-form__section-lead">Leave pension blank if you do not contribute.</p>
-        </header>
-        <div className="take-home-form__grid">
-          <PercentField
-            id="pensionContributionPercent"
-            label="Pension (employee %)"
-            hint="% of gross salary."
-            value={values.pensionContributionPercent}
-            disabled={disabled}
-            error={pensionError}
-            onChange={onPensionPercentChange}
-            onError={onPensionPercentError}
-          />
-          {showPensionArrangement ? (
+      <TakeHomeDisclosure label="Tax, pension & loans" hint={advancedSummary} defaultOpen={false}>
+        <section className="take-home-form__section take-home-form__section--nested">
+          <header className="take-home-form__section-head">
+            <p className="take-home-form__eyebrow">Tax &amp; NI</p>
+          </header>
+          <div className="take-home-form__grid take-home-form__grid--in-disclosure">
+            <ProfileTextField
+              id="taxCode"
+              label="Tax code"
+              hint="Usually 1257L, or 0T / BR."
+              value={values.taxCode}
+              disabled={disabled}
+              onChange={onTaxCodeChange}
+            />
             <ProfileSelectField
-              id="pensionArrangement"
-              label="Pension arrangement"
-              value={values.pensionArrangement}
+              id="payFrequency"
+              label="Pay frequency"
+              hint="Affects NI and student loan maths."
+              value={values.payFrequency}
               disabled={disabled}
-              options={PENSION_ARRANGEMENT_OPTIONS}
-              onChange={(value) => onPensionArrangementChange(value as PensionArrangement)}
+              options={PAY_FREQUENCY_OPTIONS}
+              onChange={(value) => onPayFrequencyChange(value as PayFrequency)}
             />
-          ) : (
-            <div className="take-home-form__grid-spacer" aria-hidden="true" />
-          )}
-        </div>
-        <div className="take-home-form__grid take-home-form__grid--loans">
-          <ProfileSelectField
-            id="studentLoanPlan"
-            label="Undergraduate loan"
-            value={values.studentLoanPlan}
-            disabled={disabled}
-            options={STUDENT_LOAN_PLAN_OPTIONS}
-            onChange={(value) => onStudentLoanPlanChange(value as StudentLoanPlan)}
-          />
-          <label className="take-home-loan-toggle">
-            <input
-              type="checkbox"
-              className="take-home-loan-toggle__input"
-              checked={values.hasPostgraduateLoan}
+          </div>
+        </section>
+
+        <section className="take-home-form__section take-home-form__section--nested">
+          <header className="take-home-form__section-head">
+            <p className="take-home-form__eyebrow">Pension &amp; student loan</p>
+            <p className="take-home-form__section-lead">Leave pension blank if you do not contribute.</p>
+          </header>
+          <div className="take-home-form__grid take-home-form__grid--in-disclosure">
+            <PercentField
+              id="pensionContributionPercent"
+              label="Pension (employee %)"
+              hint="% of gross salary."
+              value={values.pensionContributionPercent}
               disabled={disabled}
-              onChange={(event) => onHasPostgraduateLoanChange(event.target.checked)}
+              error={pensionError}
+              onChange={onPensionPercentChange}
+              onError={onPensionPercentError}
             />
-            <span className="take-home-loan-toggle__card">
-              <span className="take-home-loan-toggle__title">Postgraduate loan</span>
-              <span className="take-home-loan-toggle__text">Also repay Plan 3 at 6%</span>
-            </span>
-          </label>
-        </div>
-      </section>
+            {showPensionArrangement ? (
+              <ProfileSelectField
+                id="pensionArrangement"
+                label="Pension arrangement"
+                value={values.pensionArrangement}
+                disabled={disabled}
+                options={PENSION_ARRANGEMENT_OPTIONS}
+                onChange={(value) => onPensionArrangementChange(value as PensionArrangement)}
+              />
+            ) : (
+              <div className="take-home-form__grid-spacer" aria-hidden="true" />
+            )}
+          </div>
+          <div className="take-home-form__grid take-home-form__grid--in-disclosure take-home-form__grid--loans">
+            <ProfileSelectField
+              id="studentLoanPlan"
+              label="Undergraduate loan"
+              value={values.studentLoanPlan}
+              disabled={disabled}
+              options={STUDENT_LOAN_PLAN_OPTIONS}
+              onChange={(value) => onStudentLoanPlanChange(value as StudentLoanPlan)}
+            />
+            <label className="take-home-loan-toggle">
+              <input
+                type="checkbox"
+                className="take-home-loan-toggle__input"
+                checked={values.hasPostgraduateLoan}
+                disabled={disabled}
+                onChange={(event) => onHasPostgraduateLoanChange(event.target.checked)}
+              />
+              <span className="take-home-loan-toggle__card">
+                <span className="take-home-loan-toggle__title">Postgraduate loan</span>
+                <span className="take-home-loan-toggle__text">Also repay Plan 3 at 6%</span>
+              </span>
+            </label>
+          </div>
+        </section>
+      </TakeHomeDisclosure>
     </div>
   )
 }

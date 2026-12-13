@@ -51,11 +51,40 @@ export function useTakeHomeForm(prefillSalary: number | null) {
     [persist],
   )
 
+  const updateBudgetSplit = useCallback(
+    (field: keyof TakeHomeFormState['budgetSplit'], value: number | null) => {
+      persist((current) => {
+        const budgetSplit = {
+          ...current.budgetSplit,
+          [field]: value,
+        }
+
+        if (field !== 'savings' && value !== null) {
+          const needs = field === 'needs' ? value : budgetSplit.needs
+          const wants = field === 'wants' ? value : budgetSplit.wants
+          if (needs !== null && wants !== null && needs >= 0 && wants >= 0) {
+            const savings = Math.round((100 - needs - wants) * 100) / 100
+            if (savings >= 0 && savings <= 100) {
+              budgetSplit.savings = savings
+            }
+          }
+        }
+
+        return {
+          ...current,
+          budgetSplit,
+        }
+      })
+    },
+    [persist],
+  )
+
   return {
     form,
     updateNumber,
     updateText,
     updateEnum,
     updateBoolean,
+    updateBudgetSplit,
   }
 }

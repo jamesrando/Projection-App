@@ -23,6 +23,19 @@ public class BudgetSplitterTests
     }
 
     [Fact]
+    public void Split_CustomPercents_ApplyShares()
+    {
+        var result = BudgetSplitter.Split(39_520m, 60m, 20m, 20m);
+
+        Assert.Equal(60m, result.Needs.Percent);
+        Assert.Equal(23_712m, result.Needs.Annual);
+        Assert.Equal(20m, result.Wants.Percent);
+        Assert.Equal(7_904m, result.Wants.Annual);
+        Assert.Equal(20m, result.Savings.Percent);
+        Assert.Equal(7_904m, result.Savings.Annual);
+    }
+
+    [Fact]
     public void Split_CategoriesSumToNetAnnual()
     {
         const decimal netAnnual = 39_520m;

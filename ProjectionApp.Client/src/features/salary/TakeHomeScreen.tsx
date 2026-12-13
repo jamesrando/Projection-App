@@ -6,15 +6,15 @@ import { formatCurrency } from '@/shared/lib/format/currency'
 import { PageHeader } from '@/shared/ui/PageHeader'
 import { calculateTakeHome } from './api'
 import { buildTakeHomeRequest } from './buildTakeHomeRequest'
+import { TakeHomeEmptyState } from './components/TakeHomeEmptyState'
 import { PayDetailsFields } from './components/PayDetailsFields'
 import { TakeHomeResults } from './components/TakeHomeResults'
 import { useTakeHomeForm } from './useTakeHomeForm'
 
 export function TakeHomeScreen() {
   const { profile, loading: profileLoading } = useProfile()
-  const { form, updateNumber, updateText, updateEnum, updateBoolean } = useTakeHomeForm(
-    profile.annualSalary,
-  )
+  const { form, updateNumber, updateText, updateEnum, updateBoolean, updateBudgetSplit } =
+    useTakeHomeForm(profile.annualSalary)
   const [salaryError, setSalaryError] = useState<string | null>(null)
   const [pensionError, setPensionError] = useState<string | null>(null)
   const calculate = useMutation({
@@ -33,7 +33,7 @@ export function TakeHomeScreen() {
         : null
   const fieldsDisabled = loading || profileLoading
 
-  function handleCalculate() {
+  function handleCalculateNow() {
     if (!canCalculate) {
       return
     }
@@ -51,41 +51,43 @@ export function TakeHomeScreen() {
       <PageHeader
         phase="Other tools"
         title="Take-home pay"
-        subtitle="UK net pay after tax, NI, pension, and student loans — plus a simple 50/30/20 budget."
+        subtitle="UK net pay after tax, NI, pension, and student loans — with a payslip-style breakdown and budget split."
       />
 
       <div className="take-home__layout">
         <div className="take-home__panel take-home__panel--form">
-          <PayDetailsFields
-            values={form}
-            disabled={fieldsDisabled}
-            salaryError={salaryError}
-            pensionError={pensionError}
-            onSalaryChange={(value) => updateNumber('annualSalary', value)}
-            onSalaryError={setSalaryError}
-            onTaxCodeChange={(value) => updateText('taxCode', value)}
-            onPayFrequencyChange={(value) => updateEnum('payFrequency', value)}
-            onPensionPercentChange={(value) => updateNumber('pensionContributionPercent', value)}
-            onPensionPercentError={setPensionError}
-            onPensionArrangementChange={(value) => updateEnum('pensionArrangement', value)}
-            onStudentLoanPlanChange={(value) => updateEnum('studentLoanPlan', value)}
-            onHasPostgraduateLoanChange={updateBoolean}
-          />
+          <div className="take-home__panel-scroll">
+            <PayDetailsFields
+              values={form}
+              disabled={fieldsDisabled}
+              salaryError={salaryError}
+              pensionError={pensionError}
+              onSalaryChange={(value) => updateNumber('annualSalary', value)}
+              onSalaryError={setSalaryError}
+              onTaxCodeChange={(value) => updateText('taxCode', value)}
+              onPayFrequencyChange={(value) => updateEnum('payFrequency', value)}
+              onPensionPercentChange={(value) => updateNumber('pensionContributionPercent', value)}
+              onPensionPercentError={setPensionError}
+              onPensionArrangementChange={(value) => updateEnum('pensionArrangement', value)}
+              onStudentLoanPlanChange={(value) => updateEnum('studentLoanPlan', value)}
+              onHasPostgraduateLoanChange={updateBoolean}
+            />
+          </div>
 
           <div className="take-home__actions">
             <button
               type="button"
               className={`take-home__submit${loading ? ' take-home__submit--loading' : ''}`}
               disabled={fieldsDisabled || !canCalculate}
-              onClick={() => void handleCalculate()}
+              onClick={() => handleCalculateNow()}
             >
               {loading ? (
                 <>
                   <span className="spinner" aria-hidden="true" />
-                  Calculating…
+                  Updating…
                 </>
               ) : result ? (
-                'Recalculate'
+                'Update'
               ) : (
                 'Calculate take-home'
               )}
@@ -105,26 +107,15 @@ export function TakeHomeScreen() {
             <div className="take-home__error app__error" role="alert">
               <strong>Unable to calculate</strong>
               <p>{error}</p>
-              <button type="button" className="app__retry" onClick={() => void handleCalculate()}>
+              <button type="button" className="app__retry" onClick={() => handleCalculateNow()}>
                 Try again
               </button>
             </div>
           )}
 
-          {!error && !result && !loading && (
-            <div className="take-home-placeholder">
-              <p className="take-home-placeholder__eyebrow">Output</p>
-              <h2 className="take-home-placeholder__title">Your estimate</h2>
-              <p className="take-home-placeholder__text">
-                Enter your gross salary and run the calculator. You will see monthly net pay,
-                deductions, and a 50/30/20 budget split.
-              </p>
-            </div>
-          )}
+          {!error && !result && !loading && <TakeHomeEmptyState />}
 
-          {loading && !result && (
-            <p className="take-home__status app__status">Calculating…</p>
-          )}
+          {loading && !result && <p className="take-home__status app__status">Calculating…</p>}
 
           {result && (
             <div
@@ -141,8 +132,13 @@ export function TakeHomeScreen() {
                   {formatCurrency(result.netAnnual)} per year · tax year {result.taxYear}
                 </p>
               </div>
-              {loading && <p className="take-home__status app__status">Recalculating…</p>}
-              <TakeHomeResults result={result} />
+              {loading && <p className="take-home__status app__status">Updating…</p>}
+              <TakeHomeResults
+                result={result}
+                budgetSplit={form.budgetSplit}
+                budgetEditorDisabled={fieldsDisabled}
+                onBudgetSplitChange={updateBudgetSplit}
+              />
             </div>
           )}
         </section>

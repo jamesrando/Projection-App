@@ -1,3 +1,4 @@
+import { DEFAULT_BUDGET_SPLIT } from '@/features/salary/budgetSplit'
 import { DEFAULT_TAX_CODE } from '@/features/salary/payeTypes'
 import type { PayFrequency, PensionArrangement, StudentLoanPlan } from '@/features/salary/payeTypes'
 
@@ -11,6 +12,11 @@ export interface TakeHomeFormState {
   pensionArrangement: PensionArrangement
   studentLoanPlan: StudentLoanPlan
   hasPostgraduateLoan: boolean
+  budgetSplit: {
+    needs: number | null
+    wants: number | null
+    savings: number | null
+  }
 }
 
 export function emptyTakeHomeForm(): TakeHomeFormState {
@@ -22,6 +28,11 @@ export function emptyTakeHomeForm(): TakeHomeFormState {
     pensionArrangement: 'salarySacrifice',
     studentLoanPlan: 'none',
     hasPostgraduateLoan: false,
+    budgetSplit: {
+      needs: DEFAULT_BUDGET_SPLIT.needs,
+      wants: DEFAULT_BUDGET_SPLIT.wants,
+      savings: DEFAULT_BUDGET_SPLIT.savings,
+    },
   }
 }
 
@@ -32,12 +43,19 @@ export function loadTakeHomeForm(): TakeHomeFormState {
       return emptyTakeHomeForm()
     }
 
-    const parsed = JSON.parse(raw) as Partial<TakeHomeFormState>
+    const parsed = JSON.parse(raw) as Partial<TakeHomeFormState> & {
+      budgetSplitCustom?: TakeHomeFormState['budgetSplit']
+    }
     const defaults = emptyTakeHomeForm()
+    const storedSplit = parsed.budgetSplit ?? parsed.budgetSplitCustom
     return {
       ...defaults,
       ...parsed,
       taxCode: parsed.taxCode?.trim() || defaults.taxCode,
+      budgetSplit: {
+        ...defaults.budgetSplit,
+        ...storedSplit,
+      },
     }
   } catch {
     return emptyTakeHomeForm()

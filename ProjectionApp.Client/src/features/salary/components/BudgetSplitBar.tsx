@@ -4,15 +4,16 @@ import type { BudgetSplit } from '../types'
 
 interface BudgetSplitBarProps {
   split: BudgetSplit
+  amountPeriod?: 'annual' | 'monthly'
 }
 
-export function BudgetSplitBar({ split }: BudgetSplitBarProps) {
+export function BudgetSplitBar({ split, amountPeriod = 'annual' }: BudgetSplitBarProps) {
   const categories = [
     {
       key: 'needs',
       label: 'Needs',
       description: 'Rent, bills, groceries, transport',
-      amount: split.needs.annual,
+      amount: amountPeriod === 'monthly' ? split.needs.monthly : split.needs.annual,
       share: split.needs.percent,
       segmentClass: 'goal-split__segment--needs',
       dotClass: 'goal-split__dot--needs',
@@ -21,7 +22,7 @@ export function BudgetSplitBar({ split }: BudgetSplitBarProps) {
       key: 'wants',
       label: 'Wants',
       description: 'Dining out, subscriptions, hobbies',
-      amount: split.wants.annual,
+      amount: amountPeriod === 'monthly' ? split.wants.monthly : split.wants.annual,
       share: split.wants.percent,
       segmentClass: 'goal-split__segment--wants',
       dotClass: 'goal-split__dot--wants',
@@ -30,7 +31,7 @@ export function BudgetSplitBar({ split }: BudgetSplitBarProps) {
       key: 'savings',
       label: 'Savings',
       description: 'Emergency fund, investments, debt overpayment',
-      amount: split.savings.annual,
+      amount: amountPeriod === 'monthly' ? split.savings.monthly : split.savings.annual,
       share: split.savings.percent,
       segmentClass: 'goal-split__segment--budget-savings',
       dotClass: 'goal-split__dot--budget-savings',
@@ -60,7 +61,9 @@ export function BudgetSplitBar({ split }: BudgetSplitBarProps) {
             <span className={`goal-split__dot ${category.dotClass}`} aria-hidden="true" />
             <div className="goal-split__legend-copy">
               <span className="goal-split__legend-label">{category.label}</span>
-              <span className="goal-split__legend-value">{formatCurrency(category.amount)}</span>
+              <span className="goal-split__legend-value">
+                {formatCurrency(category.amount, amountPeriod === 'monthly')}
+              </span>
               <span className="goal-split__legend-hint">{category.description}</span>
             </div>
             <span className="goal-split__legend-share">

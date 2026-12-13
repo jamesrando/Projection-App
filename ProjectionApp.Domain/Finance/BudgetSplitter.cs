@@ -2,19 +2,31 @@ namespace ProjectionApp.Domain.Finance;
 
 public static class BudgetSplitter
 {
-    private const decimal NeedsShare = 0.50m;
-    private const decimal WantsShare = 0.30m;
+    public static BudgetSplit Split(decimal netAnnual) => Split(netAnnual, 50m, 30m, 20m);
 
-    public static BudgetSplit Split(decimal netAnnual)
+    public static BudgetSplit Split(decimal netAnnual, decimal needsPercent, decimal wantsPercent, decimal savingsPercent)
     {
-        var needsAnnual = RoundPence(netAnnual * NeedsShare);
-        var wantsAnnual = RoundPence(netAnnual * WantsShare);
+        if (needsPercent < 0m || wantsPercent < 0m || savingsPercent < 0m)
+        {
+            throw new ArgumentOutOfRangeException(nameof(needsPercent), "Budget split percentages cannot be negative.");
+        }
+
+        if (needsPercent + wantsPercent + savingsPercent != 100m)
+        {
+            throw new ArgumentException("Budget split percentages must sum to 100.", nameof(needsPercent));
+        }
+
+        var needsShare = needsPercent / 100m;
+        var wantsShare = wantsPercent / 100m;
+
+        var needsAnnual = RoundPence(netAnnual * needsShare);
+        var wantsAnnual = RoundPence(netAnnual * wantsShare);
         var savingsAnnual = RoundPence(netAnnual - needsAnnual - wantsAnnual);
 
         return new BudgetSplit(
-            Needs: CreateCategory(50m, needsAnnual),
-            Wants: CreateCategory(30m, wantsAnnual),
-            Savings: CreateCategory(20m, savingsAnnual));
+            Needs: CreateCategory(needsPercent, needsAnnual),
+            Wants: CreateCategory(wantsPercent, wantsAnnual),
+            Savings: CreateCategory(savingsPercent, savingsAnnual));
     }
 
     private static BudgetCategory CreateCategory(decimal percent, decimal annual) =>
