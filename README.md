@@ -2,32 +2,40 @@
 
 Personal finance projection calculator — estimate how long it takes to reach a savings target, with UK take-home pay and budget guidance.
 
-## Run it
+## Run the published app
 
-Docker is the only dependency. From this folder:
+Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and leave it running. A clone of this repository is only needed if you are building the image yourself.
 
-```powershell
-docker compose up --build
-```
-
-Open [http://localhost:8080](http://localhost:8080). The saved profile lives in the `projection-data` volume, so it survives restarts.
-
-After a push to `main` publishes the image, the same app can be started without a local build:
+1. Open a terminal (PowerShell on Windows).
+2. Download the package:
 
 ```powershell
-docker compose pull
-docker compose up -d
+docker pull ghcr.io/jamesrando/projection-app:latest
 ```
 
-Or with a single container:
+3. Start the container:
 
 ```powershell
 docker run -d --name projection-app -p 8080:8080 -v projection-data:/app/data ghcr.io/jamesrando/projection-app:latest
 ```
 
-The published image is [ghcr.io/jamesrando/projection-app](https://github.com/jamesrando/Projection-App/pkgs/container/projection-app). The first workflow run creates that package; set its visibility to Public on the package page so other people can pull it. It then shows under Packages on this repository, next to the source download.
+4. Open [http://localhost:8080](http://localhost:8080).
 
-This build is one shared profile with no login. Run it on your own machine, or behind a private network. Do not publish port 8080 on the public internet as-is.
+The saved profile is stored in the `projection-data` volume, so it is still there after a restart. This build is one shared profile with no login. Keep it on your own machine or a private network.
+
+Stop it with `docker stop projection-app`. Start the same container again with `docker start projection-app`.
+
+## Build it yourself
+
+From a clone of this repository:
+
+```powershell
+docker compose up --build
+```
+
+Then open [http://localhost:8080](http://localhost:8080).
+
+Publishing `main` builds [ghcr.io/jamesrando/projection-app](https://github.com/jamesrando/Projection-App/pkgs/container/projection-app). After the first workflow run, set that package to Public so the `docker pull` above works for other people.
 
 ## Structure
 
