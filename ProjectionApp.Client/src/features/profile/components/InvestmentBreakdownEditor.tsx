@@ -1,10 +1,11 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { CurrencyField } from '@/shared/ui/CurrencyField'
 import { PercentField } from '@/shared/ui/PercentField'
 import { formatCurrency } from '@/shared/lib/format/currency'
 import { formatPercent } from '@/shared/lib/format/percent'
 import {
   createInvestmentHoldingRow,
+  defaultCategoryForNewHolding,
   INVESTMENT_CATEGORY_OPTIONS,
   investmentCategoryLabel,
   rollupInvestmentHoldings,
@@ -30,6 +31,22 @@ function rowHasErrors(
 ): boolean {
   const errors = rowErrors[rowId]
   return Boolean(errors && Object.keys(errors).length > 0)
+}
+
+function resolveExpandedId(
+  holdings: InvestmentHoldingRow[],
+  expandedId: string | null,
+  expandIntentId: string | null,
+): string | null {
+  if (expandIntentId && holdings.some((holding) => holding.id === expandIntentId)) {
+    return expandIntentId
+  }
+
+  if (expandedId !== null && holdings.some((holding) => holding.id === expandedId)) {
+    return expandedId
+  }
+
+  return null
 }
 
 interface InvestmentBreakdownEditorProps {
@@ -87,6 +104,7 @@ function InvestmentBreakdownAccordionRow({
 
   return (
     <li
+      data-holding-id={row.id}
       className={`investment-breakdown__row investment-breakdown__row--accordion${
         hasErrors ? ' investment-breakdown__row--invalid' : ''
       }`}
@@ -218,38 +236,80 @@ export function InvestmentBreakdownEditor({
   onRowFieldError,
 }: InvestmentBreakdownEditorProps) {
   const rollup = rollupInvestmentHoldings(holdings)
-  const [expandedId, setExpandedId] = useState<string | null>(() => holdings[0]?.id ?? null)
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const expandIntentRef = useRef<string | null>(null)
+  const scrollToExpandedIdRef = useRef<string | null>(null)
+  const listRef = useRef<HTMLUListElement>(null)
+  const holdingsRef = useRef(holdings)
+  holdingsRef.current = holdings
+
+  const activeExpandedId = resolveExpandedId(holdings, expandedId, expandIntentRef.current)
+
+  useLayoutEffect(() => {
+    const intent = expandIntentRef.current
+    if (intent && holdings.some((holding) => holding.id === intent)) {
+      setExpandedId(intent)
+      expandIntentRef.current = null
+    }
+  }, [holdings])
 
   useEffect(() => {
     if (holdings.length === 0) {
+      expandIntentRef.current = null
       setExpandedId(null)
       return
     }
 
-    if (expandedId !== null && !holdings.some((holding) => holding.id === expandedId)) {
-      setExpandedId(holdings[0]?.id ?? null)
-    }
-  }, [holdings, expandedId])
+    setExpandedId((current) => resolveExpandedId(holdings, current, expandIntentRef.current))
+  }, [holdings])
 
   useEffect(() => {
-    const rowWithError = holdings.find((holding) => rowHasErrors(rowErrors, holding.id))
+    const rowWithError = holdingsRef.current.find((holding) =>
+      rowHasErrors(rowErrors, holding.id),
+    )
     if (rowWithError) {
+      expandIntentRef.current = null
       setExpandedId(rowWithError.id)
     }
-  }, [rowErrors, holdings])
+  }, [rowErrors])
+
+  useEffect(() => {
+    const targetId = scrollToExpandedIdRef.current
+    if (targetId === null || activeExpandedId !== targetId) {
+      return
+    }
+
+    scrollToExpandedIdRef.current = null
+    const row = listRef.current?.querySelector<HTMLElement>(`[data-holding-id="${targetId}"]`)
+    row?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [activeExpandedId, holdings])
 
   function addHolding() {
-    const newRow = createInvestmentHoldingRow()
-    onChange([...holdings, newRow])
+    const newRow = createInvestmentHoldingRow({
+      category: defaultCategoryForNewHolding(holdings),
+    })
+    expandIntentRef.current = newRow.id
+    scrollToExpandedIdRef.current = newRow.id
     setExpandedId(newRow.id)
+    onChange([...holdings, newRow])
   }
 
   function removeHolding(rowId: string) {
-    onChange(holdings.filter((holding) => holding.id !== rowId))
-    if (expandedId === rowId) {
-      const remaining = holdings.filter((holding) => holding.id !== rowId)
-      setExpandedId(remaining[0]?.id ?? null)
+    if (expandIntentRef.current === rowId) {
+      expandIntentRef.current = null
     }
+
+    const remaining = holdings.filter((holding) => holding.id !== rowId)
+    onChange(remaining)
+
+    if (activeExpandedId === rowId) {
+      setExpandedId(null)
+    }
+  }
+
+  function toggleExpanded(rowId: string) {
+    expandIntentRef.current = null
+    setExpandedId(activeExpandedId === rowId ? null : rowId)
   }
 
   return (
@@ -271,7 +331,7 @@ export function InvestmentBreakdownEditor({
         )}
       </p>
 
-      <ul className="investment-breakdown__list">
+      <ul ref={listRef} className="investment-breakdown__list">
         {holdings.map((row, index) => (
           <InvestmentBreakdownAccordionRow
             key={row.id}
@@ -280,12 +340,12 @@ export function InvestmentBreakdownEditor({
             holdings={holdings}
             disabled={disabled}
             canRemove={holdings.length > 1}
-            isExpanded={expandedId === row.id}
+            isExpanded={activeExpandedId === row.id}
             errors={rowErrors[row.id] ?? {}}
             hasErrors={rowHasErrors(rowErrors, row.id)}
             onChange={onChange}
             onRowFieldError={onRowFieldError}
-            onToggle={() => setExpandedId(expandedId === row.id ? null : row.id)}
+            onToggle={() => toggleExpanded(row.id)}
             onRemove={() => removeHolding(row.id)}
           />
         ))}

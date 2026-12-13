@@ -82,6 +82,16 @@ export function shouldShowInvestmentBreakdown(
   return mode === 'breakdown' && getInvestmentSummaryLines(holdings).length > 0
 }
 
+export function defaultCategoryForNewHolding(
+  holdings: InvestmentHoldingRow[],
+): InvestmentCategory {
+  const usedCategories = new Set(holdings.map((holding) => holding.category))
+  const firstUnused = INVESTMENT_CATEGORY_OPTIONS.find(
+    (option) => !usedCategories.has(option.value),
+  )
+  return firstUnused?.value ?? 'other'
+}
+
 export function createInvestmentHoldingRow(
   partial?: Partial<Omit<InvestmentHoldingRow, 'id'>>,
 ): InvestmentHoldingRow {

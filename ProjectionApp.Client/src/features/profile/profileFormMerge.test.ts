@@ -54,4 +54,19 @@ describe('shouldPreferSubmittedHoldings', () => {
       ]),
     ).toBe(true)
   })
+
+  it('prefers submitted breakdown rows when counts match after save', () => {
+    const submitted = {
+      ...emptyProfileForm(),
+      investmentsEntryMode: 'breakdown' as const,
+      investmentHoldings: [
+        createInvestmentHoldingRow({ category: 'stocksIsa', balance: 10_000 }),
+        createInvestmentHoldingRow({ category: 'pension', balance: 30_000 }),
+      ],
+    }
+
+    expect(
+      shouldPreferSubmittedHoldings(submitted, submitted.investmentHoldings),
+    ).toBe(true)
+  })
 })

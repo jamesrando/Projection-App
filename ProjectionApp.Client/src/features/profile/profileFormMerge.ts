@@ -63,5 +63,9 @@ export function shouldPreferSubmittedHoldings(
     return true
   }
 
+  if (submitted.investmentsEntryMode === 'breakdown') {
+    return submitted.investmentHoldings.length >= savedHoldings.length
+  }
+
   return submitted.investmentHoldings.length > savedHoldings.length
 }

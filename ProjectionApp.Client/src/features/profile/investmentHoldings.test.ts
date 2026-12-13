@@ -1,12 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import {
   createInvestmentHoldingRow,
+  defaultCategoryForNewHolding,
   getInvestmentSummaryLines,
   rollupInvestmentHoldings,
   shouldShowInvestmentBreakdown,
   switchInvestmentsEntryMode,
 } from './investmentHoldings'
 import { emptyProfileForm } from './model'
+
+describe('defaultCategoryForNewHolding', () => {
+  it('picks the first category not already used', () => {
+    expect(
+      defaultCategoryForNewHolding([
+        createInvestmentHoldingRow({ category: 'stocksIsa' }),
+      ]),
+    ).toBe('pension')
+  })
+})
 
 describe('rollupInvestmentHoldings', () => {
   it('computes balance-weighted return and totals', () => {
