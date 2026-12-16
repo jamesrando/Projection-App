@@ -25,6 +25,18 @@ The saved profile is stored in the `projection-data` volume, so it is still ther
 
 Stop it with `docker stop projection-app`. Start the same container again with `docker start projection-app`.
 
+## Update to a newer version
+
+`docker start` keeps the image the container was created with. After a new package is published, replace the container and keep the same volume:
+
+```powershell
+docker pull ghcr.io/jamesrando/projection-app:latest
+docker rm -f projection-app
+docker run -d --name projection-app -p 8080:8080 -v projection-data:/app/data ghcr.io/jamesrando/projection-app:latest
+```
+
+`docker rm -f` removes the old container. The `projection-data` volume, and the saved profile in it, stay in place.
+
 ## Build it yourself
 
 From a clone of this repository:
